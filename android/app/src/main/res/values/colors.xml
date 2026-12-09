@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches AppColors.midnight so there is no white flash before Flutter draws. -->
+    <color name="launch_background">#FF171321</color>
+    <color name="ic_launcher_background">#FF171321</color>
+</resources>

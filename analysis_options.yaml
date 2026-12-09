@@ -1,0 +1,15 @@
+# Static analysis configuration. See https://dart.dev/lints
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    prefer_final_locals: true
+    sort_child_properties_last: true

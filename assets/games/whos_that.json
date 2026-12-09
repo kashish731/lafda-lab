@@ -1,0 +1,184 @@
+{
+  "prompts": [
+    {
+      "id": "wt_chill_01",
+      "mood": "chill",
+      "text": "Who is most likely to become best friends with a stray cat on holiday?"
+    },
+    {
+      "id": "wt_chill_02",
+      "mood": "chill",
+      "text": "Who takes forty minutes to pick a film and then falls asleep during the opening credits?"
+    },
+    {
+      "id": "wt_chill_03",
+      "mood": "chill",
+      "text": "Who would survive the longest on nothing but iced coffee and pure optimism?"
+    },
+    {
+      "id": "wt_chill_04",
+      "mood": "chill",
+      "text": "Who always packs for a weekend trip like they are relocating for six months?"
+    },
+    {
+      "id": "wt_chill_05",
+      "mood": "chill",
+      "text": "Who is most likely to say 'we should leave early' and then be the last person at the door?"
+    },
+    {
+      "id": "wt_chill_06",
+      "mood": "chill",
+      "text": "Who secretly thinks they could land a passenger plane if someone talked them through it?"
+    },
+    {
+      "id": "wt_chill_07",
+      "mood": "chill",
+      "text": "Who has 97 open browser tabs right now and refuses to close a single one?"
+    },
+    {
+      "id": "wt_chill_08",
+      "mood": "chill",
+      "text": "Who would accidentally join a marathon because they thought it was a queue for free snacks?"
+    },
+    {
+      "id": "wt_chill_09",
+      "mood": "chill",
+      "text": "Who gives the best advice to everyone else and then ignores all of it themselves?"
+    },
+    {
+      "id": "wt_chill_10",
+      "mood": "chill",
+      "text": "Who is most likely to apologise to a chair after bumping into it?"
+    },
+    {
+      "id": "wt_chill_11",
+      "mood": "chill",
+      "text": "Who treats ordering for the table like a high-stakes diplomatic mission?"
+    },
+    {
+      "id": "wt_chill_12",
+      "mood": "chill",
+      "text": "Who would win a reality cooking show using only leftovers and sheer confidence?"
+    },
+    {
+      "id": "wt_cheeky_01",
+      "mood": "cheeky",
+      "text": "Who would fall mildly in love with a stranger just because they had good taste in music?"
+    },
+    {
+      "id": "wt_cheeky_02",
+      "mood": "cheeky",
+      "text": "Who rehearses an argument in the shower three days after it already ended?"
+    },
+    {
+      "id": "wt_cheeky_03",
+      "mood": "cheeky",
+      "text": "Who says 'I hate drama' while pulling up a chair and making popcorn?"
+    },
+    {
+      "id": "wt_cheeky_04",
+      "mood": "cheeky",
+      "text": "Who is most likely to send a risky text and immediately throw their phone face-down across the sofa?"
+    },
+    {
+      "id": "wt_cheeky_05",
+      "mood": "cheeky",
+      "text": "Who acts mysterious in public even though everyone here knows they are a complete goofball?"
+    },
+    {
+      "id": "wt_cheeky_06",
+      "mood": "cheeky",
+      "text": "Who takes 'on my way' to mean 'still standing in a towel choosing an outfit'?"
+    },
+    {
+      "id": "wt_cheeky_07",
+      "mood": "cheeky",
+      "text": "Who would flirt their way out of a parking ticket and somehow leave with a restaurant recommendation?"
+    },
+    {
+      "id": "wt_cheeky_08",
+      "mood": "cheeky",
+      "text": "Who needs a three-person committee to approve a two-sentence message before hitting send?"
+    },
+    {
+      "id": "wt_cheeky_09",
+      "mood": "cheeky",
+      "text": "Who pretends to know wine tasting notes when really they just like the pretty label?"
+    },
+    {
+      "id": "wt_cheeky_10",
+      "mood": "cheeky",
+      "text": "Who is most likely to ghost a group chat for two days and return solely with a meme?"
+    },
+    {
+      "id": "wt_cheeky_11",
+      "mood": "cheeky",
+      "text": "Who would buy an expensive hobby kit at 1 a.m. and declare it their new personality?"
+    },
+    {
+      "id": "wt_cheeky_12",
+      "mood": "cheeky",
+      "text": "Who always claims they want a quiet night in and then orchestrates the entire late-night detour?"
+    },
+    {
+      "id": "wt_chaotic_01",
+      "mood": "chaotic",
+      "text": "Who is most likely to accidentally become a viral meme without realising it until Tuesday?"
+    },
+    {
+      "id": "wt_chaotic_02",
+      "mood": "chaotic",
+      "text": "Who would start a friendly cult by the end of the weekend just by being overly enthusiastic about a snack?"
+    },
+    {
+      "id": "wt_chaotic_03",
+      "mood": "chaotic",
+      "text": "Who would survive a zombie apocalypse purely because the zombies got confused by their decoy plan?"
+    },
+    {
+      "id": "wt_chaotic_04",
+      "mood": "chaotic",
+      "text": "Who is most likely to get locked inside a museum overnight and rate it five stars?"
+    },
+    {
+      "id": "wt_chaotic_05",
+      "mood": "chaotic",
+      "text": "Who would challenge a parrot to a staring contest and lose their composure first?"
+    },
+    {
+      "id": "wt_chaotic_06",
+      "mood": "chaotic",
+      "text": "Who would accidentally end up on stage with the wedding band at a wedding they barely know anyone at?"
+    },
+    {
+      "id": "wt_chaotic_07",
+      "mood": "chaotic",
+      "text": "Who treats board-game night like an international espionage thriller?"
+    },
+    {
+      "id": "wt_chaotic_08",
+      "mood": "chaotic",
+      "text": "Who would book a spontaneous flight to the wrong city with the same name and just roll with it?"
+    },
+    {
+      "id": "wt_chaotic_09",
+      "mood": "chaotic",
+      "text": "Who is one minor inconvenience away from moving to a lighthouse and writing poetry?"
+    },
+    {
+      "id": "wt_chaotic_10",
+      "mood": "chaotic",
+      "text": "Who could bluff their way onto a VIP guest list wearing flip-flops and carrying a tote bag?"
+    },
+    {
+      "id": "wt_chaotic_11",
+      "mood": "chaotic",
+      "text": "Who would host a murder-mystery dinner and stay in character while washing the dishes?"
+    },
+    {
+      "id": "wt_chaotic_12",
+      "mood": "chaotic",
+      "text": "Who is most likely to invent a fake fun fact right now and convince half the room it is true?"
+    }
+  ]
+}

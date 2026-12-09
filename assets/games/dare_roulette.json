@@ -1,0 +1,260 @@
+{
+  "dares": [
+    {
+      "id": "dr_chill_01",
+      "category": "chill",
+      "text": "Give the person on your left a genuinely dramatic award-ceremony introduction."
+    },
+    {
+      "id": "dr_chill_02",
+      "category": "chill",
+      "text": "Narrate whatever you are holding right now like it is a luxury infomercial product."
+    },
+    {
+      "id": "dr_chill_03",
+      "category": "chill",
+      "durationSeconds": 30,
+      "text": "Speak only in dramatic movie-trailer taglines for the next 30 seconds."
+    },
+    {
+      "id": "dr_chill_04",
+      "category": "chill",
+      "text": "Rank your top three snacks of all time as if your career depended on the verdict."
+    },
+    {
+      "id": "dr_chill_05",
+      "category": "chill",
+      "text": "Do your best impression of a nature-documentary host observing this exact room."
+    },
+    {
+      "id": "dr_chill_06",
+      "category": "chill",
+      "durationSeconds": 20,
+      "text": "Hum a well-known song until someone in the group guesses it (or 20 seconds pass)."
+    },
+    {
+      "id": "dr_chill_07",
+      "category": "chill",
+      "text": "Deliver tomorrow's completely made-up weather forecast for this living room."
+    },
+    {
+      "id": "dr_chill_08",
+      "category": "chill",
+      "text": "Invent a superhero catchphrase for the player sitting furthest from you."
+    },
+    {
+      "id": "dr_chill_09",
+      "category": "chill",
+      "text": "Explain how to make toast as if it is top-secret rocket engineering."
+    },
+    {
+      "id": "dr_chill_10",
+      "category": "chill",
+      "durationSeconds": 5,
+      "text": "Strike three completely different magazine-cover poses in five seconds."
+    },
+    {
+      "id": "dr_chill_11",
+      "category": "chill",
+      "durationSeconds": 15,
+      "text": "Give a sincere 15-second pep talk to an inanimate object in the room."
+    },
+    {
+      "id": "dr_chill_12",
+      "category": "chill",
+      "text": "Whisper a completely harmless conspiracy theory about why socks vanish in the wash."
+    },
+    {
+      "id": "dr_funny_01",
+      "category": "funny",
+      "text": "Give a dramatic Bollywood-style breakup speech to an imaginary person across the room."
+    },
+    {
+      "id": "dr_funny_02",
+      "category": "funny",
+      "text": "Commentate someone walking across the room like it is a high-stakes Olympic final."
+    },
+    {
+      "id": "dr_funny_03",
+      "category": "funny",
+      "text": "Review the room's seating arrangement as a deeply unimpressed five-star interior designer."
+    },
+    {
+      "id": "dr_funny_04",
+      "category": "funny",
+      "text": "Act like a GPS navigation voice giving absurdly over-emotional directions to the kitchen."
+    },
+    {
+      "id": "dr_funny_05",
+      "category": "funny",
+      "durationSeconds": 15,
+      "text": "Sell an imaginary invisible umbrella to the group in a 15-second sales pitch."
+    },
+    {
+      "id": "dr_funny_06",
+      "category": "funny",
+      "durationSeconds": 15,
+      "text": "Perform a 15-second acceptance speech thanking your phone charger for always being there."
+    },
+    {
+      "id": "dr_funny_07",
+      "category": "funny",
+      "text": "Demonstrate how you look when trying to look busy at work while doing absolutely nothing."
+    },
+    {
+      "id": "dr_funny_08",
+      "category": "funny",
+      "text": "Read the last harmless food item you ate like it is a Michelin-star tasting menu course."
+    },
+    {
+      "id": "dr_funny_09",
+      "category": "funny",
+      "durationSeconds": 15,
+      "text": "Mime trying to assemble flat-pack furniture with one missing screw for 15 seconds."
+    },
+    {
+      "id": "dr_funny_10",
+      "category": "funny",
+      "text": "Give a serious news broadcast reporting that someone just finished the last snack."
+    },
+    {
+      "id": "dr_funny_11",
+      "category": "funny",
+      "text": "Do your most convincing impression of a robot trying to learn human small talk."
+    },
+    {
+      "id": "dr_funny_12",
+      "category": "funny",
+      "text": "Invent and demonstrate a wildly unnecessary handshake name with zero physical contact."
+    },
+    {
+      "id": "dr_cheeky_01",
+      "category": "cheeky",
+      "text": "Deliver your smoothest 'running into an ex while looking fabulous' two-line hello to an empty chair."
+    },
+    {
+      "id": "dr_cheeky_02",
+      "category": "cheeky",
+      "durationSeconds": 20,
+      "text": "Pitch yourself in 20 seconds like a trailer for a slightly dramatic dating-show contestant."
+    },
+    {
+      "id": "dr_cheeky_03",
+      "category": "cheeky",
+      "text": "Give the player of your choice a ridiculously over-the-top compliment with a straight face."
+    },
+    {
+      "id": "dr_cheeky_04",
+      "category": "cheeky",
+      "text": "Demonstrate your go-to 'pretending I totally heard what you just said' nod and reaction."
+    },
+    {
+      "id": "dr_cheeky_05",
+      "category": "cheeky",
+      "text": "Act out the exact moment you realise you waved enthusiastically at a stranger who wasn't waving at you."
+    },
+    {
+      "id": "dr_cheeky_06",
+      "category": "cheeky",
+      "text": "Read an imaginary five-star review of yourself written by a mildly exasperated best friend."
+    },
+    {
+      "id": "dr_cheeky_07",
+      "category": "cheeky",
+      "durationSeconds": 15,
+      "text": "Give a 15-second apology speech for being 'fashionably late' as if accepting an Oscar."
+    },
+    {
+      "id": "dr_cheeky_08",
+      "category": "cheeky",
+      "text": "Demonstrate your signature 'leaving the party early without anyone noticing' stealth exit."
+    },
+    {
+      "id": "dr_cheeky_09",
+      "category": "cheeky",
+      "text": "Explain your current mood using only the tone of a dramatic soap-opera cliffhanger."
+    },
+    {
+      "id": "dr_cheeky_10",
+      "category": "cheeky",
+      "durationSeconds": 10,
+      "text": "Hold eye contact with any willing player for ten seconds without either of you laughing."
+    },
+    {
+      "id": "dr_cheeky_11",
+      "category": "cheeky",
+      "text": "Invent a pretentious artisan café name and take the group's imaginary coffee order in character."
+    },
+    {
+      "id": "dr_cheeky_12",
+      "category": "cheeky",
+      "durationSeconds": 20,
+      "text": "Defend an unpopular food opinion you actually hold in 20 passionate seconds."
+    },
+    {
+      "id": "dr_chaotic_01",
+      "category": "chaotic",
+      "durationSeconds": 20,
+      "text": "Deliver a dramatic 20-second motivational speech as a classic cinema supervillain."
+    },
+    {
+      "id": "dr_chaotic_02",
+      "category": "chaotic",
+      "text": "Perform a silent-movie scene where you discover the last slice of pizza has been taken."
+    },
+    {
+      "id": "dr_chaotic_03",
+      "category": "chaotic",
+      "durationSeconds": 20,
+      "text": "Commentate the next 20 seconds of everyone sitting in the room like it is the World Cup final."
+    },
+    {
+      "id": "dr_chaotic_04",
+      "category": "chaotic",
+      "text": "Pitch an absurd startup idea combining two random objects you can see right now."
+    },
+    {
+      "id": "dr_chaotic_05",
+      "category": "chaotic",
+      "text": "Do a runway walk of three steps as if wearing an invisible ten-metre royal cape."
+    },
+    {
+      "id": "dr_chaotic_06",
+      "category": "chaotic",
+      "durationSeconds": 15,
+      "text": "Perform a 15-second opera aria about losing your phone charger at 2% battery."
+    },
+    {
+      "id": "dr_chaotic_07",
+      "category": "chaotic",
+      "text": "Conduct the rest of the group like a choir while they hum a single dramatic chord."
+    },
+    {
+      "id": "dr_chaotic_08",
+      "category": "chaotic",
+      "text": "Act as a time traveller from 3025 baffled by one ordinary object in this room."
+    },
+    {
+      "id": "dr_chaotic_09",
+      "category": "chaotic",
+      "durationSeconds": 15,
+      "text": "Host a 15-second auction trying to sell an imaginary invisible pet dragon to the room."
+    },
+    {
+      "id": "dr_chaotic_10",
+      "category": "chaotic",
+      "text": "Deliver breaking news as a field reporter caught in an imaginary gust of dramatic wind."
+    },
+    {
+      "id": "dr_chaotic_11",
+      "category": "chaotic",
+      "durationSeconds": 10,
+      "text": "Re-enact waking up late and getting ready in 10 seconds using pure slow-motion mime."
+    },
+    {
+      "id": "dr_chaotic_12",
+      "category": "chaotic",
+      "text": "Give a rousing half-time locker-room speech rallying the group to conquer Monday morning."
+    }
+  ]
+}

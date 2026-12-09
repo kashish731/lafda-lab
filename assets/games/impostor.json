@@ -1,0 +1,196 @@
+{
+  "packs": [
+    {
+      "id": "imp_chill_01",
+      "mood": "chill",
+      "category": "Late-Night Cravings",
+      "hint": "Warm, comforting, and usually eaten straight out of a wrapper or box.",
+      "secretWord": "Shawarma",
+      "decoys": ["Pizza Slice", "Grilled Cheese", "Instant Noodles", "Loaded Fries", "Burrito"]
+    },
+    {
+      "id": "imp_chill_02",
+      "mood": "chill",
+      "category": "Weekend Spots",
+      "hint": "People browse slowly here and almost always leave carrying more than planned.",
+      "secretWord": "Flea Market",
+      "decoys": ["Bookshop", "Botanical Garden", "Rooftop Café", "Record Store", "Bakery"]
+    },
+    {
+      "id": "imp_chill_03",
+      "mood": "chill",
+      "category": "Everyday Gadgets",
+      "hint": "Everyone panics the moment they realise they forgot to pack it.",
+      "secretWord": "Power Bank",
+      "decoys": ["Wireless Earbuds", "Phone Charger", "Smartwatch", "Bluetooth Speaker", "E-Reader"]
+    },
+    {
+      "id": "imp_chill_04",
+      "mood": "chill",
+      "category": "Cosy Rituals",
+      "hint": "Best enjoyed indoors when there is nowhere urgent you need to be.",
+      "secretWord": "Rainy Afternoon Nap",
+      "decoys": ["Board Game Night", "Binge-Watching", "Hot Chocolate", "Scented Candle", "Sunday Brunch"]
+    },
+    {
+      "id": "imp_chill_05",
+      "mood": "chill",
+      "category": "Travel Moments",
+      "hint": "Involves waiting around while keeping one eye on a clock or screen.",
+      "secretWord": "Airport Boarding Gate",
+      "decoys": ["Hotel Check-In", "Window Seat", "Baggage Claim", "Road Trip Playlist", "Duty-Free Shop"]
+    },
+    {
+      "id": "imp_chill_06",
+      "mood": "chill",
+      "category": "Café Order",
+      "hint": "Served in a cup and people have surprisingly strong opinions on how it is made.",
+      "secretWord": "Iced Matcha Latte",
+      "decoys": ["Espresso", "Cappuccino", "Masala Chai", "Cold Brew", "Flat White"]
+    },
+    {
+      "id": "imp_chill_07",
+      "mood": "chill",
+      "category": "Cinema Experience",
+      "hint": "Part of going to the movies that happens before the plot really kicks in.",
+      "secretWord": "Coming-Soon Trailers",
+      "decoys": ["Caramel Popcorn", "Back-Row Seats", "Post-Credits Scene", "Opening Theme", "Ticket Queue"]
+    },
+    {
+      "id": "imp_chill_08",
+      "mood": "chill",
+      "category": "Kitchen MVP",
+      "hint": "Saves dinner on evenings when nobody wants to wash three pans.",
+      "secretWord": "Air Fryer",
+      "decoys": ["Waffle Iron", "Blender", "Rice Cooker", "Cast-Iron Skillet", "Electric Kettle"]
+    },
+    {
+      "id": "imp_cheeky_01",
+      "mood": "cheeky",
+      "category": "Social Excuses",
+      "hint": "A classic line people drop when trying to bow out politely.",
+      "secretWord": "My Battery Is At 3%",
+      "decoys": ["Early Morning Tomorrow", "Stuck In Traffic", "Just Leaving Now", "Alarm Didn't Go Off", "Lost Signal"]
+    },
+    {
+      "id": "imp_cheeky_02",
+      "mood": "cheeky",
+      "category": "First-Date Settings",
+      "hint": "Low commitment if things are awkward, easy to extend if sparks fly.",
+      "secretWord": "Gelato Walk",
+      "decoys": ["Cocktail Lounge", "Mini Golf", "Art Gallery", "Tapas Bar", "Trivia Night"]
+    },
+    {
+      "id": "imp_cheeky_03",
+      "mood": "cheeky",
+      "category": "Modern Red Flags",
+      "hint": "A tiny everyday habit in public that makes the whole table exchange glances.",
+      "secretWord": "Speakerphone In Public",
+      "decoys": ["Clapping When Plane Lands", "Spoiling The Ending", "Replying 'K'", "Leaving One Sip In Carton", "Walking Four Abreast"]
+    },
+    {
+      "id": "imp_cheeky_04",
+      "mood": "cheeky",
+      "category": "Group-Chat Archetypes",
+      "hint": "Every friend group has at least one person famous for doing this.",
+      "secretWord": "Voice-Note Podcaster",
+      "decoys": ["Silent Lurker", "Spreadsheet Planner", "Meme Dealer", "Last-Minute Canceller", "Photo Dumper"]
+    },
+    {
+      "id": "imp_cheeky_05",
+      "mood": "cheeky",
+      "category": "Party Moments",
+      "hint": "Happens at almost every house party once people relax.",
+      "secretWord": "Kitchen Deep Talk",
+      "decoys": ["Playlist Takeover", "Irish Goodbye", "Group Selfie Attempt", "Doorbell Pizza Arrival", "Balcony Gossip"]
+    },
+    {
+      "id": "imp_cheeky_06",
+      "mood": "cheeky",
+      "category": "Impulse Buys",
+      "hint": "Bought with big plans at midnight and quietly gathering dust two weeks later.",
+      "secretWord": "Espresso Machine",
+      "decoys": ["Yoga Mat", "Ukulele", "Roller Skates", "Ring Light", "Sourdough Starter"]
+    },
+    {
+      "id": "imp_cheeky_07",
+      "mood": "cheeky",
+      "category": "Awkward Encounters",
+      "hint": "Lasts five seconds in real life and replays in your head all evening.",
+      "secretWord": "Waving At The Wrong Person",
+      "decoys": ["Pushing A Pull Door", "Saying 'You Too' To Waiter", "Forgetting Someone's Name", "Accidental Like From 2019", "Awkward Sidewalk Dance"]
+    },
+    {
+      "id": "imp_cheeky_08",
+      "mood": "cheeky",
+      "category": "Guilty Pleasures",
+      "hint": "People pretend they only put it on as background noise, yet know all the lore.",
+      "secretWord": "Reality Dating Show",
+      "decoys": ["2000s Boybands", "Celebrity House Tours", "True-Crime Podcast", "Astrology Memes", "Infomercials"]
+    },
+    {
+      "id": "imp_chaotic_01",
+      "mood": "chaotic",
+      "category": "Heist Movie Tropes",
+      "hint": "Shows up in every slick caper film right before the plan gets complicated.",
+      "secretWord": "Laser Hallway",
+      "decoys": ["Getaway Driver", "Vault Blueprint", "Fake Moustache", "Air Vent Crawl", "Briefcase Swap"]
+    },
+    {
+      "id": "imp_chaotic_02",
+      "mood": "chaotic",
+      "category": "Unlikely Emergencies",
+      "hint": "Chaotic, harmless, and guaranteed to turn into a story told for years.",
+      "secretWord": "Monkey Stole Sunglasses",
+      "decoys": ["Seagull Snatched Lunch", "Locked On Balcony", "Wrong Wedding Reception", "Missed The Last Ferry", "Karaoke Mic Stuck On"]
+    },
+    {
+      "id": "imp_chaotic_03",
+      "mood": "chaotic",
+      "category": "Fictional Jobs",
+      "hint": "Requires dramatic flair, questionable qualifications, and bold outfits.",
+      "secretWord": "Time-Travel Tour Guide",
+      "decoys": ["Dragon Sitter", "Ghost Negotiator", "Villain Architect", "Potion Barista", "Space Pirate"]
+    },
+    {
+      "id": "imp_chaotic_04",
+      "mood": "chaotic",
+      "category": "Karaoke Anthems",
+      "hint": "Nobody sings it quietly — the entire room joins in by the chorus.",
+      "secretWord": "Bohemian Rhapsody",
+      "decoys": ["Mr. Brightside", "Dancing Queen", "I Want It That Way", "Don't Stop Believin'", "Livin' On A Prayer"]
+    },
+    {
+      "id": "imp_chaotic_05",
+      "mood": "chaotic",
+      "category": "Suspicious Excuses",
+      "hint": "Sounds completely invented even on the rare occasion it actually happened.",
+      "secretWord": "Parade Blocked My Street",
+      "decoys": ["Goat On The Train Tracks", "Lift Stopped Between Floors", "Twin Borrowed My Jacket", "Cat Sat On Keyboard", "GPS Sent Me To A Farm"]
+    },
+    {
+      "id": "imp_chaotic_06",
+      "mood": "chaotic",
+      "category": "Secret Identities",
+      "hint": "Classic undercover persona from spy thrillers and comic books.",
+      "secretWord": "Retired Jewel Thief",
+      "decoys": ["Undercover Detective", "Double Agent", "Masked Vigilante", "Runaway Royal", "Art Forger"]
+    },
+    {
+      "id": "imp_chaotic_07",
+      "mood": "chaotic",
+      "category": "Theme-Park Thrills",
+      "hint": "Loud, fast, and half the group regrets agreeing while waiting in line.",
+      "secretWord": "Drop Tower",
+      "decoys": ["Haunted Mansion", "Bumper Cars", "Log Flume", "Ferris Wheel", "Hall Of Mirrors"]
+    },
+    {
+      "id": "imp_chaotic_08",
+      "mood": "chaotic",
+      "category": "Late-Night Rabbit Holes",
+      "hint": "You look up one innocent question at midnight and suddenly it is 2 a.m.",
+      "secretWord": "Unsolved Sea Mysteries",
+      "decoys": ["Ancient Pyramids", "Optical Illusions", "World Record Attempts", "Abandoned Theme Parks", "Deep-Sea Creatures"]
+    }
+  ]
+}
