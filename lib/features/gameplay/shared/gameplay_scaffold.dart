@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/app_feedback_scope.dart';
 import '../../../app/router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/ambient_backdrop.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/content_width.dart';
+import '../../../core/widgets/stage_backdrop.dart';
 
-/// Shared scaffold for active games with ambient backdrop and accidental-back
-/// exit confirmation while a round is in progress.
+/// Shared scaffold for active games with dedicated cinematic [StageTheme]
+/// backdrops, frosted neon footer dock, and exit confirmation while in-round.
 class GameplayScaffold extends StatelessWidget {
   const GameplayScaffold({
     super.key,
@@ -16,6 +17,7 @@ class GameplayScaffold extends StatelessWidget {
     required this.body,
     this.bottomBar,
     this.actions,
+    this.stage = StageTheme.hub,
     this.accentColor = AppColors.electricPurple,
     this.confirmExit = true,
   });
@@ -24,6 +26,7 @@ class GameplayScaffold extends StatelessWidget {
   final Widget body;
   final Widget? bottomBar;
   final List<Widget>? actions;
+  final StageTheme stage;
   final Color accentColor;
   final bool confirmExit;
 
@@ -72,23 +75,61 @@ class GameplayScaffold extends StatelessWidget {
         if (didPop) return;
         _handleExitRequest(context);
       },
-      child: AmbientBackdrop(
-        accentColor: accentColor,
+      child: StageBackdrop(
+        stage: stage,
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: AppBar(
-            leading: IconButton(
-              onPressed: () => _handleExitRequest(context),
-              tooltip: 'Leave game',
-              icon: const Icon(Icons.close_rounded),
+            leading: Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: IconButton(
+                onPressed: () => _handleExitRequest(context),
+                tooltip: 'Leave game',
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.obsidian.withValues(alpha: 0.45),
+                  side: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+                ),
+                icon: const Icon(Icons.close_rounded, size: 20),
+              ),
             ),
-            title: Text(title),
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: accentColor.withValues(alpha: 0.8),
+                        blurRadius: 8,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
+              ],
+            ),
             actions: actions,
           ),
           body: ContentWidth(child: body),
           bottomNavigationBar: bottomBar == null
               ? null
-              : SafeArea(child: ContentWidth(child: bottomBar!)),
+              : DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.obsidian.withValues(alpha: 0.84),
+                    border: Border(
+                      top: BorderSide(
+                        color: accentColor.withValues(alpha: 0.42),
+                        width: 1.2,
+                      ),
+                    ),
+                  ),
+                  child: SafeArea(child: ContentWidth(child: bottomBar!)),
+                ),
         ),
       ),
     );

@@ -2,13 +2,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_feedback_scope.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_shadows.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/arcade_button.dart';
 import '../../../core/widgets/player_avatar.dart';
 import '../../../domain/models/party_rules.dart';
 import '../../../domain/models/player.dart';
 import '../../../domain/models/player_roster.dart';
 
-/// Grid of 8 curated player avatar options.
+/// Responsive 4×2 gallery of all 8 curated mascot avatar stickers with glowing
+/// active rim, floating lime checkmark badge, and persona names.
 class AvatarPickerGrid extends StatelessWidget {
   const AvatarPickerGrid({
     super.key,
@@ -24,65 +28,168 @@ class AvatarPickerGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final fast = AppMotion.effectiveDuration(context, AppMotion.fast);
 
-    return Wrap(
-      spacing: AppSpacing.sm + 2,
-      runSpacing: AppSpacing.sm + 2,
-      children: [
-        for (var i = 0; i < playerAvatarIcons.length; i++)
-          InkWell(
-            key: Key('avatar-option-$i'),
-            onTap: () {
-              AppFeedbackScope.maybeRead(context)?.playSelect();
-              onSelect(i);
-            },
-            borderRadius: BorderRadius.circular(AppRadius.button),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              width: 72,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xs,
-                vertical: AppSpacing.sm,
-              ),
-              decoration: BoxDecoration(
-                color: selectedIndex == i
-                    ? scheme.surfaceContainerHigh
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(AppRadius.button),
-                border: Border.all(
-                  color: selectedIndex == i
-                      ? AppColors.lime
-                      : scheme.outline.withValues(alpha: 0.6),
-                  width: selectedIndex == i ? 1.8 : 1,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = AppSpacing.sm + 2;
+        const columns = 4;
+        final itemWidth =
+            (constraints.maxWidth - gap * (columns - 1)) / columns;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (var i = 0; i < playerAvatarIcons.length; i++)
+              SizedBox(
+                width: itemWidth,
+                child: _AvatarOptionTile(
+                  key: Key('avatar-option-$i'),
+                  avatarIndex: i,
+                  nicknamePreview: nicknamePreview,
+                  selected: selectedIndex == i,
+                  duration: fast,
+                  theme: theme,
+                  onTap: () {
+                    AppFeedbackScope.maybeRead(context)?.playSelect();
+                    onSelect(i);
+                  },
                 ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  PlayerAvatar(
-                    nickname: nicknamePreview,
-                    avatarIndex: i,
-                    size: 38,
-                    highlighted: selectedIndex == i,
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    playerAvatarNames[i],
-                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
 
-/// Modal bottom sheet for editing an existing player's nickname, avatar, or host status.
+class _AvatarOptionTile extends StatelessWidget {
+  const _AvatarOptionTile({
+    super.key,
+    required this.avatarIndex,
+    required this.nicknamePreview,
+    required this.selected,
+    required this.duration,
+    required this.theme,
+    required this.onTap,
+  });
+
+  final int avatarIndex;
+  final String nicknamePreview;
+  final bool selected;
+  final Duration duration;
+  final ThemeData theme;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = playerAvatarColor(avatarIndex);
+    final radius = BorderRadius.circular(AppRadius.card - 2);
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: AnimatedScale(
+          scale: selected ? 1.04 : 1.0,
+          duration: duration,
+          curve: AppMotion.arcadeBounce,
+          child: AnimatedContainer(
+            duration: duration,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              gradient: selected
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        accent.withValues(alpha: 0.32),
+                        AppColors.surfacePurpleHigh,
+                      ],
+                    )
+                  : null,
+              color: selected
+                  ? null
+                  : AppColors.obsidian.withValues(alpha: 0.48),
+              border: Border.all(
+                color: selected
+                    ? AppColors.lime
+                    : Colors.white.withValues(alpha: 0.14),
+                width: selected ? 2.0 : 1.0,
+              ),
+              boxShadow: selected
+                  ? [
+                      AppShadows.neonGlow(
+                        accent,
+                        alpha: 0.34,
+                        blur: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    PlayerAvatar(
+                      nickname: nicknamePreview,
+                      avatarIndex: avatarIndex,
+                      size: 46,
+                      highlighted: selected,
+                    ),
+                    if (selected)
+                      Positioned(
+                        right: -3,
+                        bottom: -3,
+                        child: Container(
+                          width: 18,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: AppColors.lime,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.obsidian,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.check_rounded,
+                            size: 11,
+                            color: AppColors.obsidian,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  playerAvatarNames[avatarIndex],
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 10.8,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? AppColors.lime : AppColors.warmCream,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Modal bottom sheet for editing an existing player's nickname, mascot avatar,
+/// or party Host crown, complete with a live animated player badge preview.
 Future<void> showEditPlayerSheet({
   required BuildContext context,
   required Player player,
@@ -151,6 +258,9 @@ class _EditPlayerSheetContentState extends State<_EditPlayerSheetContent> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final accent = playerAvatarColor(_avatarIndex);
+    final persona =
+        playerAvatarNames[_avatarIndex.abs() % playerAvatarNames.length];
 
     return SafeArea(
       child: Padding(
@@ -165,7 +275,85 @@ class _EditPlayerSheetContentState extends State<_EditPlayerSheetContent> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Edit player', style: theme.textTheme.headlineSmall),
+              // Live reactive player identity badge banner.
+              AnimatedContainer(
+                duration: AppMotion.effectiveDuration(context, AppMotion.fast),
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.card + 2),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      accent.withValues(alpha: 0.28),
+                      AppColors.surfacePurpleHigh,
+                    ],
+                  ),
+                  border: Border.all(
+                    color: (widget.isHost ? AppColors.lime : accent).withValues(
+                      alpha: 0.72,
+                    ),
+                    width: 1.5,
+                  ),
+                ),
+                child: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _nameController,
+                  builder: (context, value, _) {
+                    final previewName = value.text.trim().isEmpty
+                        ? widget.player.nickname
+                        : value.text.trim();
+                    return Row(
+                      children: [
+                        PlayerAvatar(
+                          nickname: previewName,
+                          avatarIndex: _avatarIndex,
+                          size: 62,
+                          isHost: widget.isHost,
+                          highlighted: true,
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'EDIT PLAYER',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontSize: 9.6,
+                                  letterSpacing: 1.1,
+                                  color: accent,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                previewName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  color: AppColors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                widget.isHost
+                                    ? '$persona · Party Host'
+                                    : persona,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: widget.isHost
+                                      ? AppColors.lime
+                                      : AppColors.mutedCream,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
               const SizedBox(height: AppSpacing.md),
               TextField(
                 key: const Key('edit-player-nickname-field'),
@@ -184,9 +372,11 @@ class _EditPlayerSheetContentState extends State<_EditPlayerSheetContent> {
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'AVATAR',
+                'CHOOSE MASCOT',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  fontSize: 10,
+                  letterSpacing: 1.1,
+                  color: AppColors.mutedCream,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -200,24 +390,31 @@ class _EditPlayerSheetContentState extends State<_EditPlayerSheetContent> {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.lime,
+                      side: BorderSide(
+                        color: AppColors.lime.withValues(alpha: 0.56),
+                        width: 1.3,
+                      ),
+                    ),
                     onPressed: () {
                       widget.onMakeHost();
                       AppFeedbackScope.maybeRead(context)?.playSelect();
                       Navigator.of(context).pop();
                     },
-                    icon: const Icon(Icons.star_rounded, size: 18),
+                    icon: const Icon(Icons.workspace_premium_rounded, size: 19),
                     label: const Text('Make Host'),
                   ),
                 ),
               ],
               const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  key: const Key('save-player-button'),
-                  onPressed: _submit,
-                  child: const Text('Save changes'),
-                ),
+              ArcadeButton(
+                buttonKey: const Key('save-player-button'),
+                label: 'Save changes',
+                icon: Icons.check_rounded,
+                tone: ArcadeTone.lime,
+                height: 54,
+                onPressed: _submit,
               ),
             ],
           ),

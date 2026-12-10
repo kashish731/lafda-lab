@@ -6,9 +6,15 @@ import '../../app/party_session_controller.dart';
 import '../../app/party_session_scope.dart';
 import '../../app/router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_shadows.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/ambient_backdrop.dart';
+import '../../core/widgets/arcade_button.dart';
+import '../../core/widgets/arcade_surface.dart';
 import '../../core/widgets/content_width.dart';
+import '../../core/widgets/player_avatar.dart';
 import '../../core/widgets/tactile_press.dart';
 import '../../domain/models/party_rules.dart';
 import '../../domain/models/play_mode.dart';
@@ -54,6 +60,7 @@ class _PartySetupScreenState extends State<PartySetupScreen> {
   final _nicknameFocus = FocusNode();
   NicknameIssue? _issue;
   int? _draftAvatarIndex;
+  Player? _lastRemoved;
 
   @override
   void dispose() {
@@ -69,7 +76,10 @@ class _PartySetupScreenState extends State<PartySetupScreen> {
     );
     setState(() {
       _issue = issue;
-      if (issue == null) _draftAvatarIndex = null;
+      if (issue == null) {
+        _draftAvatarIndex = null;
+        _lastRemoved = null;
+      }
     });
     if (issue != null) return;
     AppFeedbackScope.maybeRead(context)?.playSelect();
@@ -77,9 +87,23 @@ class _PartySetupScreenState extends State<PartySetupScreen> {
     if (controller.roster.isFull) _nicknameFocus.unfocus();
   }
 
-  void _removePlayer(PartySessionController controller, String playerId) {
-    controller.removePlayer(playerId);
-    setState(() => _issue = null);
+  void _removePlayer(PartySessionController controller, Player player) {
+    controller.removePlayer(player.id);
+    setState(() {
+      _issue = null;
+      _lastRemoved = player;
+    });
+  }
+
+  void _undoRemove(PartySessionController controller) {
+    final removed = _lastRemoved;
+    if (removed == null) return;
+    controller.addPlayer(removed.nickname, avatarIndex: removed.avatarIndex);
+    AppFeedbackScope.maybeRead(context)?.playSelect();
+    setState(() {
+      _lastRemoved = null;
+      _issue = null;
+    });
   }
 
   void _pickDraftAvatar(int currentAvatar) {
@@ -97,9 +121,32 @@ class _PartySetupScreenState extends State<PartySetupScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Pick an avatar',
-                style: Theme.of(sheetContext).textTheme.headlineSmall,
+              Row(
+                children: [
+                  PlayerAvatar(
+                    nickname: _nicknameController.text,
+                    avatarIndex: currentAvatar,
+                    size: 40,
+                    highlighted: true,
+                  ),
+                  const SizedBox(width: AppSpacing.sm + 4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pick an avatar',
+                          style: Theme.of(sheetContext).textTheme.headlineSmall,
+                        ),
+                        Text(
+                          'Selected: ${playerAvatarNames[currentAvatar % playerAvatarNames.length]}',
+                          style: Theme.of(sheetContext).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.mutedCream),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.md),
               AvatarPickerGrid(
@@ -180,25 +227,51 @@ class _PartySetupScreenState extends State<PartySetupScreen> {
               else ...[
                 _PlayersHeader(count: roster.count),
                 const SizedBox(height: AppSpacing.md),
-                NicknameInput(
-                  controller: _nicknameController,
-                  focusNode: _nicknameFocus,
-                  enabled: !roster.isFull,
-                  avatarIndex: draftAvatar,
-                  onTapAvatar: () => _pickDraftAvatar(draftAvatar),
-                  errorText: _issue == null
-                      ? null
-                      : nicknameIssueMessage(_issue!),
-                  onSubmit: () => _addPlayer(controller),
+                ArcadeSurface(
+                  accentColor: playerAvatarColor(draftAvatar),
+                  borderWidth: 1.4,
+                  glowAlpha: roster.isFull ? 0.0 : 0.14,
+                  padding: const EdgeInsets.all(AppSpacing.md - 2),
+                  child: NicknameInput(
+                    controller: _nicknameController,
+                    focusNode: _nicknameFocus,
+                    enabled: !roster.isFull,
+                    avatarIndex: draftAvatar,
+                    onTapAvatar: () => _pickDraftAvatar(draftAvatar),
+                    onQuickSelectAvatar: (index) =>
+                        setState(() => _draftAvatarIndex = index),
+                    errorText: _issue == null
+                        ? null
+                        : nicknameIssueMessage(_issue!),
+                    onSubmit: () => _addPlayer(controller),
+                  ),
+                ),
+                AnimatedSize(
+                  duration: AppMotion.effectiveDuration(
+                    context,
+                    AppMotion.fast,
+                  ),
+                  curve: AppMotion.standardCurve,
+                  child: _lastRemoved == null
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.sm),
+                          child: _RemovedFeedbackBanner(
+                            nickname: _lastRemoved!.nickname,
+                            onUndo: roster.isFull
+                                ? null
+                                : () => _undoRemove(controller),
+                          ),
+                        ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 PlayerList(
                   players: roster.players,
                   hostPlayerId: session.hostPlayer?.id,
                   onEdit: (player) => _editPlayer(controller, player),
-                  onRemove: (player) => _removePlayer(controller, player.id),
+                  onRemove: (player) => _removePlayer(controller, player),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: AppSpacing.md - 2),
                 _RosterStatus(roster: roster),
               ],
             ],
@@ -315,30 +388,132 @@ class _PlayersHeader extends StatelessWidget {
             const Expanded(child: _SectionTitle("Who's playing?")),
             Container(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm + 2,
-                vertical: AppSpacing.xs,
+                horizontal: AppSpacing.sm + 4,
+                vertical: AppSpacing.xs + 1,
               ),
               decoration: BoxDecoration(
-                color: (ready ? AppColors.lime : scheme.surfaceContainerHigh)
-                    .withValues(alpha: ready ? 0.16 : 1),
+                color: ready
+                    ? AppColors.lime.withValues(alpha: 0.16)
+                    : scheme.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
+                border: Border.all(
+                  color: ready
+                      ? AppColors.lime.withValues(alpha: 0.65)
+                      : AppColors.outlineBright.withValues(alpha: 0.45),
+                ),
               ),
               child: Text(
                 '$count / ${PartyRules.maxPlayers}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: ready ? AppColors.lime : muted,
                   fontWeight: FontWeight.w800,
+                  fontFeatures: AppTextStyles.tabularFigures,
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            for (var i = 0; i < PartyRules.maxPlayers; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: AppMotion.effectiveDuration(
+                    context,
+                    AppMotion.fast,
+                  ),
+                  height: 6,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    color: i < count
+                        ? (ready ? AppColors.lime : AppColors.coral)
+                        : i < PartyRules.minPlayers
+                        ? AppColors.outlineBright.withValues(alpha: 0.72)
+                        : AppColors.outlineDark.withValues(alpha: 0.55),
+                    boxShadow: i < count
+                        ? [
+                            BoxShadow(
+                              color: (ready ? AppColors.lime : AppColors.coral)
+                                  .withValues(alpha: 0.45),
+                              blurRadius: 8,
+                            ),
+                          ]
+                        : null,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs + 2),
         Text(
-          'Nicknames only. Tap any avatar to personalise it.',
+          'Nicknames only. Tap any player or avatar to personalise.',
           style: theme.textTheme.bodySmall?.copyWith(color: muted),
         ),
       ],
+    );
+  }
+}
+
+class _RemovedFeedbackBanner extends StatelessWidget {
+  const _RemovedFeedbackBanner({required this.nickname, required this.onUndo});
+
+  final String nickname;
+  final VoidCallback? onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      key: const Key('removed-player-banner'),
+      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: AppColors.surfacePurpleHigh.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.coral.withValues(alpha: 0.55)),
+        boxShadow: [
+          AppShadows.neonGlow(
+            AppColors.coral,
+            alpha: 0.14,
+            blur: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.person_remove_rounded,
+            size: 15,
+            color: AppColors.coral,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Removed $nickname',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.warmCream,
+              ),
+            ),
+          ),
+          if (onUndo != null)
+            TextButton(
+              key: const Key('undo-remove-button'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.lime,
+                minimumSize: const Size(0, 30),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: onUndo,
+              child: const Text('Undo'),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -384,38 +559,44 @@ class _ContinueBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SafeArea(
-      child: ContentWidth(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screen,
-            AppSpacing.sm,
-            AppSpacing.screen,
-            AppSpacing.md,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.obsidian.withValues(alpha: 0.78),
+        border: Border(
+          top: BorderSide(
+            color: AppColors.outlineBright.withValues(alpha: 0.4),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TactilePress(
-                enabled: enabled,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: enabled ? onContinue : null,
-                    child: const Text('Continue to lobby'),
-                  ),
+        ),
+      ),
+      child: SafeArea(
+        child: ContentWidth(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              AppSpacing.sm + 2,
+              AppSpacing.screen,
+              AppSpacing.md,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ArcadeButton(
+                  label: 'Continue to lobby',
+                  icon: Icons.arrow_forward_rounded,
+                  tone: ArcadeTone.lime,
+                  onPressed: enabled ? onContinue : null,
                 ),
-              ),
-              if (!enabled) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Add at least ${PartyRules.minPlayers} players to continue.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                if (!enabled) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Add at least ${PartyRules.minPlayers} players to continue.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

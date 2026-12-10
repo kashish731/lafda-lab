@@ -7,7 +7,8 @@ import 'player_avatar.dart';
 
 export 'player_avatar.dart' show playerAvatarColor;
 
-/// Compact pill showing a player's avatar, nickname, and optional host badge.
+/// Expressive neon-rimmed pill showing a player's glossy sticker avatar,
+/// nickname, and optional host badge.
 class PlayerChip extends StatelessWidget {
   const PlayerChip({
     super.key,
@@ -23,32 +24,28 @@ class PlayerChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final accent = playerAvatarColor(player.avatarIndex);
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: AppColors.obsidian.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(
           color: isHost
-              ? AppColors.lime.withValues(alpha: 0.45)
-              : scheme.outline.withValues(alpha: 0.7),
+              ? AppColors.lime.withValues(alpha: 0.75)
+              : accent.withValues(alpha: 0.48),
+          width: isHost ? 1.5 : 1.1,
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.xs + 2,
-          AppSpacing.xs + 1,
-          AppSpacing.sm + 4,
-          AppSpacing.xs + 1,
-        ),
+        padding: const EdgeInsets.fromLTRB(5, 4, AppSpacing.sm + 4, 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             PlayerAvatar(
               nickname: player.nickname,
               avatarIndex: player.avatarIndex,
-              size: 26,
+              size: 28,
               isHost: isHost,
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -56,19 +53,26 @@ class PlayerChip extends StatelessWidget {
               child: Text(
                 player.nickname,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurface,
-                  fontWeight: FontWeight.w700,
+                  color: AppColors.warmCream,
+                  fontWeight: FontWeight.w800,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             if (isHost) ...[
               const SizedBox(width: AppSpacing.xs + 2),
-              Text(
-                'HOST',
-                style: theme.textTheme.labelSmall?.copyWith(
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
                   color: AppColors.lime,
-                  fontSize: 10,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  'HOST',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.obsidian,
+                    fontSize: 9,
+                  ),
                 ),
               ),
             ],

@@ -203,6 +203,16 @@ class WhosThatEngine {
     );
   }
 
+  /// Records the group's playful verdict on the spotlighted player's defence.
+  void submitDefenseVerdict(WhosThatDefenseVerdict verdict) {
+    if (_phase != WhosThatPhase.defense || latestRoundResult == null) {
+      throw StateError('Cannot submit defence verdict from $_phase.');
+    }
+    _history[_history.length - 1] = latestRoundResult!.copyWith(
+      defenseVerdict: verdict,
+    );
+  }
+
   /// Advances from [roundReveal] or [defense] to the next round or [gameOver].
   void advanceAfterReveal() {
     if (_phase != WhosThatPhase.roundReveal &&

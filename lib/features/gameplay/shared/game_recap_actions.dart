@@ -2,10 +2,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_feedback_scope.dart';
+import '../../../app/night_recap_scope.dart';
 import '../../../app/party_session_scope.dart';
 import '../../../app/router.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/widgets/tactile_press.dart';
+import '../../../core/widgets/arcade_button.dart';
 
 /// Prompts for confirmation before clearing the active [PartySession] and
 /// returning to the Home screen.
@@ -38,7 +39,7 @@ Future<void> confirmAndEndParty(BuildContext context) async {
 }
 
 /// Unified end-of-game bottom bar shared across all three games:
-/// primary replay CTA + Back to lobby + confirmed End party.
+/// glossy 3D Lime replay CTA + Back to lobby + confirmed End party.
 class GameRecapActions extends StatelessWidget {
   const GameRecapActions({
     super.key,
@@ -57,28 +58,28 @@ class GameRecapActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasRecap = !(NightRecapScope.maybeOf(context)?.isEmpty ?? true);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TactilePress(
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: playAgainKey,
-              onPressed: () {
-                AppFeedbackScope.maybeRead(context)?.playButtonTap();
-                onPlayAgain();
-              },
-              icon: const Icon(Icons.replay_rounded),
-              label: Text(playAgainLabel),
-            ),
-          ),
+        ArcadeButton(
+          buttonKey: playAgainKey,
+          label: playAgainLabel,
+          icon: Icons.replay_rounded,
+          tone: ArcadeTone.lime,
+          onPressed: () {
+            AppFeedbackScope.maybeRead(context)?.playButtonTap();
+            onPlayAgain();
+          },
         ),
         const SizedBox(height: AppSpacing.xs),
-        Row(
-          children: [
-            Expanded(
-              child: TextButton(
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceEvenly,
+            spacing: AppSpacing.xs,
+            children: [
+              TextButton(
                 key: const Key('recap-back-to-lobby-button'),
                 onPressed: () {
                   AppFeedbackScope.maybeRead(context)?.playButtonTap();
@@ -90,15 +91,23 @@ class GameRecapActions extends StatelessWidget {
                 },
                 child: const Text('Back to lobby'),
               ),
-            ),
-            Expanded(
-              child: TextButton(
+              if (hasRecap && GoRouter.maybeOf(context) != null)
+                TextButton.icon(
+                  key: const Key('recap-open-night-recap-button'),
+                  onPressed: () {
+                    AppFeedbackScope.maybeRead(context)?.playButtonTap();
+                    context.push(AppRoutes.recap);
+                  },
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 15),
+                  label: const Text('Night Recap'),
+                ),
+              TextButton(
                 key: const Key('recap-end-party-button'),
                 onPressed: onEndParty ?? () => confirmAndEndParty(context),
                 child: const Text('End party'),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

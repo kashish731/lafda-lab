@@ -1,11 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/arcade_surface.dart';
 import '../../../core/widgets/player_avatar.dart';
 import '../../../domain/models/prompts.dart';
 
-/// Displays aggregated vote counts with smooth reveal bars, without exposing
-/// who cast each individual ballot.
+/// Arcade scoreboard displaying aggregated vote counts with rank tags and thick
+/// animated neon meter bars, without exposing individual voter mappings.
 class VoteTallyList extends StatelessWidget {
   const VoteTallyList({
     super.key,
@@ -20,27 +24,22 @@ class VoteTallyList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final safeMax = maxPossibleVotes <= 0 ? 1 : maxPossibleVotes;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          children: [
-            for (final (index, entry) in tallies.indexed) ...[
-              if (index > 0) const SizedBox(height: AppSpacing.md),
-              _TallyRow(
-                entry: entry,
-                ratio: (entry.votes / safeMax).clamp(0.0, 1.0),
-                highlighted: highlightedPlayerIds.contains(entry.player.id),
-                barColor: highlightedPlayerIds.contains(entry.player.id)
-                    ? scheme.secondary
-                    : scheme.primary,
-              ),
-            ],
+    return ArcadeSurface(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        children: [
+          for (final (index, entry) in tallies.indexed) ...[
+            if (index > 0) const SizedBox(height: AppSpacing.md),
+            _TallyRow(
+              rank: index + 1,
+              entry: entry,
+              ratio: (entry.votes / safeMax).clamp(0.0, 1.0),
+              highlighted: highlightedPlayerIds.contains(entry.player.id),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -48,16 +47,16 @@ class VoteTallyList extends StatelessWidget {
 
 class _TallyRow extends StatelessWidget {
   const _TallyRow({
+    required this.rank,
     required this.entry,
     required this.ratio,
     required this.highlighted,
-    required this.barColor,
   });
 
+  final int rank;
   final PlayerVoteTally entry;
   final double ratio;
   final bool highlighted;
-  final Color barColor;
 
   @override
   Widget build(BuildContext context) {
@@ -68,10 +67,20 @@ class _TallyRow extends StatelessWidget {
 
     return Row(
       children: [
+        SizedBox(
+          width: 24,
+          child: Text(
+            '#$rank',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: highlighted ? AppColors.lime : scheme.onSurfaceVariant,
+              fontFeatures: AppTextStyles.tabularFigures,
+            ),
+          ),
+        ),
         PlayerAvatar(
           nickname: entry.player.nickname,
           avatarIndex: entry.player.avatarIndex,
-          size: 36,
+          size: 38,
           highlighted: highlighted,
         ),
         const SizedBox(width: AppSpacing.sm + 4),
@@ -85,34 +94,78 @@ class _TallyRow extends StatelessWidget {
                     child: Text(
                       entry.player.nickname,
                       style: theme.textTheme.titleMedium?.copyWith(
-                        color: highlighted ? scheme.tertiary : scheme.onSurface,
+                        color: highlighted ? AppColors.lime : scheme.onSurface,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Text(
-                    voteLabel,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
                       color: highlighted
-                          ? scheme.tertiary
-                          : scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
+                          ? AppColors.lime.withValues(alpha: 0.2)
+                          : AppColors.obsidian.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      border: Border.all(
+                        color: highlighted
+                            ? AppColors.lime.withValues(alpha: 0.72)
+                            : Colors.white.withValues(alpha: 0.12),
+                      ),
+                    ),
+                    child: Text(
+                      voteLabel,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: highlighted
+                            ? AppColors.lime
+                            : scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
+                        fontFeatures: AppTextStyles.tabularFigures,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.xs + 2),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: reducedMotion ? ratio : 0.0, end: ratio),
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutCubic,
-                builder: (context, value, _) => ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  child: LinearProgressIndicator(
-                    value: value,
-                    minHeight: 8,
-                    backgroundColor: scheme.surfaceContainerHigh,
-                    valueColor: AlwaysStoppedAnimation<Color>(barColor),
+              const SizedBox(height: 7),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                child: Container(
+                  height: 11,
+                  color: AppColors.obsidian.withValues(alpha: 0.72),
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey('tally-${entry.player.id}-${entry.votes}'),
+                    tween: Tween(
+                      begin: reducedMotion ? ratio : 0.0,
+                      end: ratio,
+                    ),
+                    duration: AppMotion.effectiveDuration(
+                      context,
+                      const Duration(milliseconds: 360),
+                    ),
+                    curve: AppMotion.standardCurve,
+                    builder: (context, value, _) {
+                      if (value <= 0) return const SizedBox.shrink();
+                      return FractionallySizedBox(
+                        widthFactor: value,
+                        alignment: Alignment.centerLeft,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            gradient: LinearGradient(
+                              colors: highlighted
+                                  ? const [AppColors.coral, AppColors.lime]
+                                  : const [
+                                      AppColors.electricPurple,
+                                      AppColors.flaskMagenta,
+                                    ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),

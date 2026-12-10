@@ -9,23 +9,21 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_state_views.dart';
-import '../../../core/widgets/tactile_press.dart';
+import '../../../core/widgets/arcade_button.dart';
+import '../../../core/widgets/stage_backdrop.dart';
 import '../../../data/local/game_deck_repository.dart';
 import '../../../domain/games/impostor_engine.dart';
 import '../../../domain/models/game_definition.dart';
 import '../../../domain/models/night_recap.dart';
-import '../../../domain/models/party_mood.dart';
-import '../../../domain/models/player.dart';
 import '../shared/game_recap_actions.dart';
 import '../shared/gameplay_scaffold.dart';
-import '../shared/pass_phone_curtain.dart';
-import '../shared/vote_option_tile.dart';
-import '../shared/voting_progress_banner.dart';
 import 'widgets/accusation_reveal_view.dart';
 import 'widgets/clue_round_view.dart';
 import 'widgets/discussion_view.dart';
 import 'widgets/final_guess_view.dart';
 import 'widgets/impostor_recap_view.dart';
+import 'widgets/noir_dossier_widgets.dart';
+import 'widgets/noir_handoff_vault.dart';
 import 'widgets/secret_role_reveal_view.dart';
 
 class ImpostorScreen extends StatefulWidget {
@@ -43,6 +41,7 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
   ImpostorEngine? _engine;
   Object? _loadError;
   String? _selectedSuspectId;
+  int _redealNonce = 0;
 
   @override
   void initState() {
@@ -57,9 +56,12 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
   }
 
   void _resetScroll() {
-    if (_scrollController.hasClients && _scrollController.offset > 0) {
-      _scrollController.jumpTo(0);
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_scrollController.hasClients && _scrollController.offset > 0) {
+        _scrollController.jumpTo(0);
+      }
+    });
   }
 
   void _transition(VoidCallback action) {
@@ -67,19 +69,33 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
     _resetScroll();
   }
 
+  void _skipWordAndRedeal(ImpostorEngine engine) {
+    AppFeedbackScope.maybeRead(context)?.playSelect();
+    _transition(() {
+      _selectedSuspectId = null;
+      _redealNonce++;
+      engine.skipWordAndRedeal();
+    });
+  }
+
   void _recordRoundIfFinished(ImpostorEngine engine) {
     if (engine.phase != ImpostorPhase.roundResult) return;
     final record = engine.latestRecord;
     if (record == null) return;
+    AppFeedbackScope.maybeRead(context)?.playGameComplete();
     final topAward = record.awards.firstOrNull;
     final now = DateTime.now();
+    // Spoiler-free summary: never persist secret words, hints, or the hidden
+    // impostor identity into Night Recap storage.
     final headline = switch (engine.outcome) {
-      ImpostorOutcome.crewCaughtImpostor =>
-        'Crew caught ${record.impostor.nickname}!',
-      ImpostorOutcome.impostorGuessedWord =>
-        '${record.impostor.nickname} stole the win!',
-      _ => '${record.impostor.nickname} escaped!',
+      ImpostorOutcome.crewCaughtImpostor => 'Crew closed the case!',
+      ImpostorOutcome.impostorGuessedWord => 'Last-second steal win!',
+      _ =>
+        record.wasTieVote
+            ? 'Split vote — impostor slipped away!'
+            : 'Impostor slipped away!',
     };
+    final voteWord = record.totalVotesCast == 1 ? 'vote' : 'votes';
     NightRecapScope.maybeRead(context)?.recordEntry(
       GameRecapEntry(
         id: 'imp-${now.millisecondsSinceEpoch}-r${record.roundNumber}',
@@ -88,7 +104,8 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
         playerNames: [for (final p in engine.players) p.nickname],
         roundsPlayed: 1,
         headline: headline,
-        highlight: 'Secret word: ${record.secretWord} (${record.category}).',
+        highlight:
+            'Category: ${record.category} · ${record.totalVotesCast} anonymous $voteWord.',
         awardTitle: topAward?.title,
         awardRecipients: topAward == null
             ? const []
@@ -123,6 +140,8 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
     if (_loadError != null) {
       return GameplayScaffold(
         title: 'The Impostor',
+        stage: StageTheme.impostorLab,
+        accentColor: AppColors.lime,
         confirmExit: false,
         body: AppErrorState(
           title: 'Could not load word packs',
@@ -136,6 +155,8 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
     if (engine == null) {
       return const GameplayScaffold(
         title: 'The Impostor',
+        stage: StageTheme.impostorLab,
+        accentColor: AppColors.lime,
         confirmExit: false,
         body: AppLoadingState(message: 'Dealing word packs...'),
       );
@@ -146,9 +167,11 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
         engine.phase == ImpostorPhase.voteHandoff ||
         engine.phase == ImpostorPhase.voting ||
         engine.phase == ImpostorPhase.readyToReveal;
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
 
     return GameplayScaffold(
       title: 'The Impostor',
+      stage: StageTheme.impostorLab,
       accentColor: AppColors.lime,
       confirmExit: !isRoundResult,
       body: ListView(
@@ -160,10 +183,14 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
           AppSpacing.lg,
         ),
         children: [
-          _ImpostorTopBar(roundNumber: engine.roundNumber, mood: engine.mood),
+          DossierCaseHeader(
+            roundNumber: engine.roundNumber,
+            mood: engine.mood,
+            phase: engine.phase,
+          ),
           const SizedBox(height: AppSpacing.md),
           if (showVotingProgress) ...[
-            VotingProgressBanner(
+            DossierBallotTracker(
               key: const Key('impostor-voting-progress'),
               lockedCount: engine.lockedVoteCount,
               totalVoters: engine.players.length,
@@ -172,30 +199,55 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
           ],
           AnimatedSwitcher(
             duration: AppMotion.effectiveDuration(context, AppMotion.standard),
+            transitionBuilder: (child, animation) {
+              if (reducedMotion) return child;
+              return FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position:
+                      Tween<Offset>(
+                        begin: const Offset(0, 0.025),
+                        end: Offset.zero,
+                      ).animate(
+                        CurvedAnimation(
+                          parent: animation,
+                          curve: AppMotion.standardCurve,
+                        ),
+                      ),
+                  child: child,
+                ),
+              );
+            },
             child: switch (engine.phase) {
-              ImpostorPhase.roleHandoff => PassPhoneCurtain(
-                key: ValueKey('deal-handoff-${engine.dealIndex}'),
+              ImpostorPhase.roleHandoff => NoirHandoffVault(
+                key: ValueKey('deal-handoff-${engine.dealIndex}-$_redealNonce'),
                 nextPlayer: engine.currentDealPlayer,
-                subtitle:
-                    'Player ${engine.dealIndex + 1} of ${engine.players.length}. '
-                    'Check your secret role privately — keep the screen tilted away.',
+                stepNumber: engine.dealIndex + 1,
+                totalSteps: engine.players.length,
+                completedCount: engine.dealIndex,
+                stampLabel: 'CLASSIFIED DOSSIER',
+                slotPrefix: 'AGENT',
+                sealedConfirmationText:
+                    'Dossier #${engine.dealIndex} sealed & hidden',
+                sealedBannerKey: const Key('role-sealed-confirmation'),
+                subtitle: 'Check your secret role privately — keep the screen tilted away.',
+                accentColor: AppColors.arcadeMint,
+                buttonTone: ArcadeTone.lime,
+                gradientColors: NoirPalette.crewCard,
                 onReady: () => _transition(engine.revealRole),
               ),
               ImpostorPhase.roleReveal => SecretRoleRevealView(
-                key: ValueKey('deal-reveal-${engine.dealIndex}'),
+                key: ValueKey('deal-reveal-${engine.dealIndex}-$_redealNonce'),
                 player: engine.currentDealPlayer,
                 isImpostor: engine.isCurrentDealPlayerImpostor,
                 category: engine.category,
                 secretOrHint: engine.isCurrentDealPlayerImpostor
                     ? engine.impostorHint
                     : engine.visibleSecretWord,
-                onSkipWord: () {
-                  AppFeedbackScope.maybeRead(context)?.playSelect();
-                  _transition(engine.skipWordAndRedeal);
-                },
+                onSkipWord: () => _skipWordAndRedeal(engine),
               ),
               ImpostorPhase.clueDiscussion => ClueRoundView(
-                key: ValueKey('clue-round-${engine.roundNumber}'),
+                key: ValueKey('clue-round-${engine.roundNumber}-$_redealNonce'),
                 category: engine.category,
                 startingSpeaker: engine.startingSpeaker,
                 speakerOrder: engine.clueSpeakerOrder,
@@ -215,35 +267,44 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
                   AppFeedbackScope.maybeRead(context)?.playButtonTap();
                   _transition(engine.startDiscussion);
                 },
-                onSkipWord: () {
-                  AppFeedbackScope.maybeRead(context)?.playSelect();
-                  _transition(engine.skipWordAndRedeal);
-                },
+                onSkipWord: () => _skipWordAndRedeal(engine),
               ),
               ImpostorPhase.discussion => DiscussionView(
-                key: ValueKey('discussion-${engine.roundNumber}'),
+                key: ValueKey('discussion-${engine.roundNumber}-$_redealNonce'),
                 category: engine.category,
                 players: engine.players,
                 clueTurns: engine.completedClueTurns,
                 durationSeconds: engine.recommendedDiscussionSeconds,
-                onSkipWord: () {
-                  AppFeedbackScope.maybeRead(context)?.playSelect();
-                  _transition(engine.skipWordAndRedeal);
-                },
+                onSkipWord: () => _skipWordAndRedeal(engine),
               ),
-              ImpostorPhase.voteHandoff => PassPhoneCurtain(
-                key: ValueKey('vote-handoff-${engine.voterIndex}'),
+              ImpostorPhase.voteHandoff => NoirHandoffVault(
+                key: ValueKey(
+                  'vote-handoff-${engine.voterIndex}-$_redealNonce',
+                ),
                 nextPlayer: engine.currentVoter,
-                subtitle:
-                    'Voter ${engine.voterIndex + 1} of ${engine.players.length}. '
-                    'Previous votes are hidden — pick who you think is bluffing.',
+                stepNumber: engine.voterIndex + 1,
+                totalSteps: engine.players.length,
+                completedCount: engine.lockedVoteCount,
+                stampLabel: 'SECRET BALLOT',
+                slotPrefix: 'DETECTIVE',
+                sealedConfirmationText:
+                    'Ballot #${engine.lockedVoteCount} sealed & hidden',
+                sealedBannerKey: const Key(
+                  'suspect-ballot-sealed-confirmation',
+                ),
+                subtitle: 'Previous votes are hidden — pick who you think is bluffing.',
+                accentColor: AppColors.coral,
+                buttonTone: ArcadeTone.coral,
+                gradientColors: NoirPalette.crimsonCard,
                 onReady: () => _transition(() {
                   _selectedSuspectId = null;
                   engine.revealBallot();
                 }),
               ),
-              ImpostorPhase.voting => _SuspectVotingView(
-                key: ValueKey('suspect-voting-${engine.voterIndex}'),
+              ImpostorPhase.voting => NoirMugshotVotingBooth(
+                key: ValueKey(
+                  'suspect-voting-${engine.voterIndex}-$_redealNonce',
+                ),
                 voter: engine.currentVoter,
                 category: engine.category,
                 allPlayers: engine.players,
@@ -252,34 +313,34 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
                 onSelectSuspect: (id) =>
                     setState(() => _selectedSuspectId = id),
               ),
-              ImpostorPhase.readyToReveal => const _VotesLockedCard(
-                key: ValueKey('votes-locked'),
+              ImpostorPhase.readyToReveal => NoirSealedVerdictCard(
+                key: const ValueKey('votes-locked'),
+                roundNumber: engine.roundNumber,
+                totalVotes: engine.lockedVoteCount,
               ),
               ImpostorPhase.accusationReveal => AccusationRevealView(
-                key: ValueKey('accusation-${engine.roundNumber}'),
+                key: ValueKey('accusation-${engine.roundNumber}-$_redealNonce'),
                 tallies: engine.tallies,
                 accusedPlayers: engine.accusedPlayers,
                 wasTieVote: engine.wasTieVote,
                 playerCount: engine.players.length,
               ),
               ImpostorPhase.impostorGuess => FinalGuessView(
-                key: const ValueKey('impostor-guess'),
+                key: ValueKey('impostor-guess-${engine.roundNumber}'),
                 impostor: engine.revealedImpostor,
                 category: engine.category,
                 wordChoices: engine.wordChoices,
                 onGuess: (word) {
-                  AppFeedbackScope.maybeRead(context)?.playReveal();
                   _transition(() => engine.submitImpostorGuess(word));
                   _recordRoundIfFinished(engine);
                 },
                 onSkipGuess: () {
-                  AppFeedbackScope.maybeRead(context)?.playButtonTap();
                   _transition(engine.skipImpostorGuess);
                   _recordRoundIfFinished(engine);
                 },
               ),
               ImpostorPhase.roundResult => ImpostorRecapView(
-                key: ValueKey('result-${engine.roundNumber}'),
+                key: ValueKey('result-${engine.roundNumber}-$_redealNonce'),
                 outcome: engine.outcome!,
                 record: engine.latestRecord!,
                 playerCount: engine.players.length,
@@ -293,48 +354,114 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
   }
 
   Widget? _buildBottomBar(BuildContext context, ImpostorEngine engine) {
+    final theme = Theme.of(context);
+    final selectedName = _selectedSuspectId == null
+        ? null
+        : engine.players
+              .where((p) => p.id == _selectedSuspectId)
+              .firstOrNull
+              ?.nickname;
+
     final child = switch (engine.phase) {
       ImpostorPhase.roleHandoff ||
       ImpostorPhase.voteHandoff ||
       ImpostorPhase.impostorGuess => null,
-      ImpostorPhase.roleReveal => TactilePress(
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            key: const Key('hide-role-button'),
+      ImpostorPhase.roleReveal => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.shield_outlined,
+                size: 13,
+                color: AppColors.mutedCream,
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  engine.dealIndex + 1 < engine.players.length
+                      ? 'Memorised it? Seal your dossier before passing.'
+                      : 'Last agent — seal before everyone sees the board.',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.mutedCream,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs + 3),
+          ArcadeButton(
+            buttonKey: const Key('hide-role-button'),
+            label: engine.dealIndex + 1 < engine.players.length
+                ? 'Hide & pass phone'
+                : 'Hide & start clues',
+            icon: Icons.visibility_off_rounded,
+            tone: ArcadeTone.lime,
             onPressed: () {
-              AppFeedbackScope.maybeRead(context)?.playButtonTap();
+              AppFeedbackScope.maybeRead(context)?.playCardFlip();
               _transition(engine.hideRoleAndAdvance);
             },
-            icon: const Icon(Icons.visibility_off_rounded),
-            label: Text(
-              engine.dealIndex + 1 < engine.players.length
-                  ? 'Hide & pass phone'
-                  : 'Hide & start clues',
-            ),
           ),
-        ),
+        ],
       ),
-      ImpostorPhase.clueDiscussion || ImpostorPhase.discussion => TactilePress(
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            key: const Key('ready-to-vote-button'),
-            onPressed: () {
-              AppFeedbackScope.maybeRead(context)?.playButtonTap();
-              _transition(engine.beginVoting);
-            },
-            icon: const Icon(Icons.how_to_vote_rounded),
-            label: const Text('Ready to vote'),
+      ImpostorPhase.clueDiscussion || ImpostorPhase.discussion => ArcadeButton(
+        buttonKey: const Key('ready-to-vote-button'),
+        label: 'Ready to vote',
+        icon: Icons.how_to_vote_rounded,
+        tone: ArcadeTone.coral,
+        onPressed: () {
+          AppFeedbackScope.maybeRead(context)?.playButtonTap();
+          _transition(engine.beginVoting);
+        },
+      ),
+      ImpostorPhase.voting => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                selectedName != null
+                    ? Icons.gps_fixed_rounded
+                    : Icons.touch_app_rounded,
+                size: 13,
+                color: selectedName != null
+                    ? AppColors.coral
+                    : AppColors.subtleCream,
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  selectedName != null
+                      ? 'Accusing $selectedName — locked votes cannot be changed.'
+                      : 'Choose one suspect from the lineup above.',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: selectedName != null
+                        ? const Color(0xFFFFD4CB)
+                        : AppColors.subtleCream,
+                    fontSize: 10.5,
+                    fontWeight: selectedName != null
+                        ? FontWeight.w700
+                        : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ),
-      ImpostorPhase.voting => TactilePress(
-        enabled: _selectedSuspectId != null,
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            key: const Key('lock-suspect-button'),
+          const SizedBox(height: AppSpacing.xs + 3),
+          ArcadeButton(
+            buttonKey: const Key('lock-suspect-button'),
+            label: 'Lock in suspect',
+            icon: Icons.lock_rounded,
+            tone: ArcadeTone.coral,
             onPressed: _selectedSuspectId == null
                 ? null
                 : () {
@@ -345,44 +472,43 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
                       engine.submitVote(suspect);
                     });
                   },
-            icon: const Icon(Icons.lock_rounded),
-            label: const Text('Lock in suspect'),
           ),
-        ),
+        ],
       ),
-      ImpostorPhase.readyToReveal => TactilePress(
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            key: const Key('reveal-verdict-button'),
-            onPressed: () {
-              AppFeedbackScope.maybeRead(context)?.playReveal();
-              _transition(engine.revealAccusation);
-            },
-            icon: const Icon(Icons.search_rounded),
-            label: const Text('Reveal the verdict'),
-          ),
-        ),
+      ImpostorPhase.readyToReveal => ArcadeButton(
+        buttonKey: const Key('reveal-verdict-button'),
+        label: 'Reveal the verdict',
+        icon: Icons.search_rounded,
+        tone: ArcadeTone.lime,
+        height: 60,
+        onPressed: () {
+          AppFeedbackScope.maybeRead(context)?.playReveal();
+          _transition(engine.revealAccusation);
+        },
       ),
-      ImpostorPhase.accusationReveal => TactilePress(
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            key: const Key('unmask-impostor-button'),
-            onPressed: () {
-              AppFeedbackScope.maybeRead(context)?.playReveal();
-              _transition(engine.proceedFromAccusation);
-              _recordRoundIfFinished(engine);
-            },
-            icon: const Icon(Icons.theater_comedy_rounded),
-            label: const Text('Unmask The Impostor'),
-          ),
-        ),
+      ImpostorPhase.accusationReveal => ArcadeButton(
+        buttonKey: const Key('unmask-impostor-button'),
+        label: 'Unmask The Impostor',
+        icon: Icons.theater_comedy_rounded,
+        tone: ArcadeTone.coral,
+        height: 60,
+        onPressed: () {
+          _transition(engine.proceedFromAccusation);
+          if (engine.phase == ImpostorPhase.impostorGuess) {
+            AppFeedbackScope.maybeRead(context)?.playReveal();
+          } else {
+            _recordRoundIfFinished(engine);
+          }
+        },
       ),
       ImpostorPhase.roundResult => GameRecapActions(
         playAgainKey: const Key('play-another-round-button'),
         playAgainLabel: 'Play another round',
-        onPlayAgain: () => _transition(engine.startNextRound),
+        onPlayAgain: () => _transition(() {
+          _selectedSuspectId = null;
+          _redealNonce = 0;
+          engine.startNextRound();
+        }),
       ),
     };
 
@@ -395,162 +521,6 @@ class _ImpostorScreenState extends State<ImpostorScreen> {
         AppSpacing.md,
       ),
       child: child,
-    );
-  }
-}
-
-class _ImpostorTopBar extends StatelessWidget {
-  const _ImpostorTopBar({required this.roundNumber, required this.mood});
-
-  final int roundNumber;
-  final PartyMood mood;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Row(
-      children: [
-        Expanded(
-          child: Text('Round $roundNumber', style: theme.textTheme.titleMedium),
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm + 2,
-              vertical: AppSpacing.xs,
-            ),
-            child: Text(
-              '${mood.label} vibe',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurface,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SuspectVotingView extends StatelessWidget {
-  const _SuspectVotingView({
-    super.key,
-    required this.voter,
-    required this.category,
-    required this.allPlayers,
-    required this.suspects,
-    required this.selectedSuspectId,
-    required this.onSelectSuspect,
-  });
-
-  final Player voter;
-  final String category;
-  final List<Player> allPlayers;
-  final List<Player> suspects;
-  final String? selectedSuspectId;
-  final ValueChanged<String> onSelectSuspect;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "${voter.nickname}'s secret vote",
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.tertiary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Who is bluffing about "$category"?',
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'You cannot vote for yourself. Individual votes stay secret.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        for (final suspect in suspects)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: VoteOptionTile(
-              key: Key('suspect-option-${suspect.id}'),
-              player: suspect,
-              colorIndex: allPlayers.indexOf(suspect),
-              selected: selectedSuspectId == suspect.id,
-              onTap: () => onSelectSuspect(suspect.id),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _VotesLockedCard extends StatelessWidget {
-  const _VotesLockedCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: AppColors.lime.withValues(alpha: 0.16),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.theater_comedy_rounded,
-                size: 34,
-                color: AppColors.lime,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'All votes are locked in',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Gather round the screen to see who the room suspects.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

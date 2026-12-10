@@ -41,28 +41,122 @@ String playRouteForGame(GameId id) => switch (id) {
   GameId.impostor => AppRoutes.playImpostor,
 };
 
-CustomTransitionPage<void> _partyPage(GoRouterState state, Widget child) {
+enum _TransitionTier { utility, progression, gameStage }
+
+CustomTransitionPage<void> _partyPage(
+  GoRouterState state,
+  Widget child, {
+  _TransitionTier tier = _TransitionTier.utility,
+  Color stageAccent = const Color(0xFFE9F56C),
+}) {
+  final duration = tier == _TransitionTier.gameStage
+      ? AppMotion.gameEnter
+      : AppMotion.pageTransition;
   return CustomTransitionPage<void>(
     key: state.pageKey,
     child: child,
-    transitionDuration: AppMotion.pageTransition,
+    transitionDuration: duration,
     reverseTransitionDuration: AppMotion.pageReverse,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (MediaQuery.disableAnimationsOf(context)) return child;
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: AppMotion.standardCurve,
-      );
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.035),
-            end: Offset.zero,
-          ).animate(curved),
-          child: child,
-        ),
-      );
+      return switch (tier) {
+        _TransitionTier.utility => () {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: AppMotion.standardCurve,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.04),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        }(),
+        _TransitionTier.progression => () {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: AppMotion.standardCurve,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.06, 0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.975, end: 1.0).animate(curved),
+                child: child,
+              ),
+            ),
+          );
+        }(),
+        _TransitionTier.gameStage => () {
+          final scaleCurve = CurvedAnimation(
+            parent: animation,
+            curve: AppMotion.arcadeBounce,
+          );
+          final slideCurve = CurvedAnimation(
+            parent: animation,
+            curve: AppMotion.standardCurve,
+          );
+          final fadeCurve = CurvedAnimation(
+            parent: animation,
+            curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
+          );
+          return Stack(
+            fit: StackFit.passthrough,
+            children: [
+              FadeTransition(
+                opacity: fadeCurve,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.05),
+                    end: Offset.zero,
+                  ).animate(slideCurve),
+                  child: ScaleTransition(
+                    scale: Tween<double>(
+                      begin: 0.90,
+                      end: 1.0,
+                    ).animate(scaleCurve),
+                    child: child,
+                  ),
+                ),
+              ),
+              AnimatedBuilder(
+                animation: animation,
+                builder: (_, _) {
+                  final v = animation.value;
+                  final flash = v < 0.35
+                      ? (v / 0.35) * 0.22
+                      : ((1.0 - v) / 0.65).clamp(0.0, 1.0) * 0.22;
+                  if (flash <= 0.005) return const SizedBox.shrink();
+                  return Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            colors: [
+                              stageAccent.withValues(alpha: flash),
+                              const Color(0xFF8058E8)
+                                  .withValues(alpha: flash * 0.55),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        }(),
+      };
     },
   );
 }
@@ -96,32 +190,54 @@ GoRouter createRouter(PartySessionController sessionController) => GoRouter(
     ),
     GoRoute(
       path: AppRoutes.partySetup,
-      pageBuilder: (context, state) =>
-          _partyPage(state, const PartySetupScreen()),
+      pageBuilder: (context, state) => _partyPage(
+        state,
+        const PartySetupScreen(),
+        tier: _TransitionTier.progression,
+      ),
     ),
     GoRoute(
       path: AppRoutes.lobby,
-      pageBuilder: (context, state) => _partyPage(state, const LobbyScreen()),
+      pageBuilder: (context, state) => _partyPage(
+        state,
+        const LobbyScreen(),
+        tier: _TransitionTier.progression,
+      ),
     ),
     GoRoute(
       path: AppRoutes.instructions,
-      pageBuilder: (context, state) =>
-          _partyPage(state, const GameInstructionsScreen()),
+      pageBuilder: (context, state) => _partyPage(
+        state,
+        const GameInstructionsScreen(),
+        tier: _TransitionTier.progression,
+      ),
     ),
     GoRoute(
       path: AppRoutes.playWhosThat,
-      pageBuilder: (context, state) =>
-          _partyPage(state, const WhosThatScreen()),
+      pageBuilder: (context, state) => _partyPage(
+        state,
+        const WhosThatScreen(),
+        tier: _TransitionTier.gameStage,
+        stageAccent: const Color(0xFF8058E8),
+      ),
     ),
     GoRoute(
       path: AppRoutes.playDareRoulette,
-      pageBuilder: (context, state) =>
-          _partyPage(state, const DareRouletteScreen()),
+      pageBuilder: (context, state) => _partyPage(
+        state,
+        const DareRouletteScreen(),
+        tier: _TransitionTier.gameStage,
+        stageAccent: const Color(0xFFFF795F),
+      ),
     ),
     GoRoute(
       path: AppRoutes.playImpostor,
-      pageBuilder: (context, state) =>
-          _partyPage(state, const ImpostorScreen()),
+      pageBuilder: (context, state) => _partyPage(
+        state,
+        const ImpostorScreen(),
+        tier: _TransitionTier.gameStage,
+        stageAccent: const Color(0xFF56D4C8),
+      ),
     ),
     GoRoute(
       path: AppRoutes.companionHost,
@@ -144,8 +260,11 @@ GoRouter createRouter(PartySessionController sessionController) => GoRouter(
     ),
     GoRoute(
       path: AppRoutes.recap,
-      pageBuilder: (context, state) =>
-          _partyPage(state, const NightRecapScreen()),
+      pageBuilder: (context, state) => _partyPage(
+        state,
+        const NightRecapScreen(),
+        tier: _TransitionTier.progression,
+      ),
     ),
     GoRoute(
       path: AppRoutes.settings,

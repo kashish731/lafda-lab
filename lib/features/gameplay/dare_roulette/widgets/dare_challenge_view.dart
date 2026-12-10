@@ -1,19 +1,19 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/app_feedback_scope.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/arcade_surface.dart';
 import '../../../../core/widgets/player_avatar.dart';
+import '../../../../core/widgets/sticker_stamp.dart';
 import '../../../../domain/models/player.dart';
 import '../../../../domain/models/prompts.dart';
 import '../../../lobby/widgets/mood_option_card.dart';
+import '../../shared/countdown_timer_card.dart';
 
-/// Active performance screen shown after a player accepts their dare.
+/// Active theatrical spotlight stage shown after a player accepts their dare.
 ///
-/// Displays a live countdown timer ONLY when [dare.hasTimer] is true.
-class DareChallengeView extends StatefulWidget {
+/// Displays the shared [CountdownTimerCard] ONLY when [dare.hasTimer] is true.
+class DareChallengeView extends StatelessWidget {
   const DareChallengeView({
     super.key,
     required this.player,
@@ -24,142 +24,213 @@ class DareChallengeView extends StatefulWidget {
   final DarePrompt dare;
 
   @override
-  State<DareChallengeView> createState() => _DareChallengeViewState();
-}
-
-class _DareChallengeViewState extends State<DareChallengeView> {
-  Timer? _timer;
-  late int _remainingSeconds;
-  bool _running = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _remainingSeconds = widget.dare.durationSeconds ?? 0;
-  }
-
-  @override
-  void didUpdateWidget(covariant DareChallengeView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.dare.id != widget.dare.id) {
-      _stopTimer();
-      _remainingSeconds = widget.dare.durationSeconds ?? 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  void _toggleTimer() {
-    if (!widget.dare.hasTimer) return;
-    if (_running) {
-      _stopTimer();
-      return;
-    }
-    if (_remainingSeconds <= 0) {
-      _remainingSeconds = widget.dare.durationSeconds!;
-    }
-    AppFeedbackScope.maybeRead(context)?.playSelect();
-    setState(() => _running = true);
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      if (_remainingSeconds <= 1) {
-        _stopTimer();
-        setState(() => _remainingSeconds = 0);
-        AppFeedbackScope.maybeRead(context)?.playReveal();
-      } else {
-        setState(() => _remainingSeconds--);
-      }
-    });
-  }
-
-  void _resetTimer() {
-    if (!widget.dare.hasTimer) return;
-    AppFeedbackScope.maybeRead(context)?.playButtonTap();
-    _stopTimer();
-    setState(() => _remainingSeconds = widget.dare.durationSeconds!);
-  }
-
-  void _stopTimer() {
-    _timer?.cancel();
-    _timer = null;
-    if (_running && mounted) {
-      setState(() => _running = false);
-    } else {
-      _running = false;
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final accent = widget.dare.category.accent;
+    final accent = dare.category.accent;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              children: [
-                PlayerAvatar(
-                  nickname: widget.player.nickname,
-                  avatarIndex: widget.player.avatarIndex,
-                  size: 46,
+        ArcadeSurface(
+          accentColor: AppColors.lime,
+          borderWidth: 1.7,
+          glowAlpha: 0.24,
+          gradientColors: const [
+            Color(0xFF312A22),
+            Color(0xFF231338),
+            Color(0xFF150A24),
+          ],
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(2.4),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.lime, width: 2.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.lime.withValues(alpha: 0.45),
+                      blurRadius: 14,
+                    ),
+                  ],
+                ),
+                child: PlayerAvatar(
+                  nickname: player.nickname,
+                  avatarIndex: player.avatarIndex,
+                  size: 52,
                   highlighted: true,
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'STAGE IS YOURS',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: AppColors.lime,
-                        ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const StickerStamp(
+                      label: 'STAGE IS YOURS',
+                      backgroundColor: AppColors.lime,
+                      fontSize: 10,
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '${player.nickname} is up!',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: AppColors.white,
                       ),
-                      Text(
-                        '${widget.player.nickname} is up!',
-                        style: theme.textTheme.titleLarge,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.coral.withValues(alpha: 0.20),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  border: Border.all(
+                    color: AppColors.coral.withValues(alpha: 0.78),
                   ),
                 ),
-              ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6.5,
+                      height: 6.5,
+                      decoration: const BoxDecoration(
+                        color: AppColors.coral,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'LIVE',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.warmCream,
+                        fontSize: 9.8,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md + 2),
+
+        // Overhead theatrical spotlight framing the live performance dare.
+        ArcadeSurface(
+          accentColor: accent,
+          borderWidth: 2.0,
+          glowAlpha: 0.28,
+          radius: AppRadius.card + 8,
+          padding: EdgeInsets.zero,
+          gradientColors: [
+            Color.alphaBlend(
+              accent.withValues(alpha: 0.18),
+              const Color(0xFF28143F),
+            ),
+            const Color(0xFF190C2B),
+            const Color(0xFF11071E),
+          ],
+          child: CustomPaint(
+            painter: _StageSpotlightPainter(accent: accent),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg + 2,
+                AppSpacing.lg,
+                AppSpacing.lg + 2,
+                AppSpacing.xl,
+              ),
+              child: Column(
+                children: [
+                  // Overhead lamp pill fixture.
+                  Container(
+                    width: 44,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.lime,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.lime.withValues(alpha: 0.85),
+                          blurRadius: 12,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 3.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.obsidian.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      border: Border.all(color: accent.withValues(alpha: 0.72)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          dare.category.icon,
+                          size: 13,
+                          color: AppColors.warmCream,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          dare.category.label.toUpperCase(),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: AppColors.warmCream,
+                            fontSize: 10,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 96),
+                    child: Center(
+                      child: Text(
+                        dare.text,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          color: AppColors.white,
+                          height: 1.26,
+                          fontSize: 25,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'All eyes on ${player.nickname} — tap done once the crowd sees it.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.warmCream.withValues(alpha: 0.72),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        Container(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(
-              color: accent.withValues(alpha: 0.65),
-              width: 1.5,
-            ),
-          ),
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Text(
-            widget.dare.text,
-            style: theme.textTheme.headlineSmall?.copyWith(height: 1.32),
-          ),
-        ),
-        if (widget.dare.hasTimer) ...[
-          const SizedBox(height: AppSpacing.md),
-          _ChallengeTimerPanel(
-            totalSeconds: widget.dare.durationSeconds!,
-            remainingSeconds: _remainingSeconds,
-            running: _running,
-            onToggle: _toggleTimer,
-            onReset: _resetTimer,
+        if (dare.hasTimer) ...[
+          const SizedBox(height: AppSpacing.md + 2),
+          CountdownTimerCard(
+            key: ValueKey('challenge-timer-${dare.id}'),
+            cardKey: const Key('challenge-timer-panel'),
+            durationSeconds: dare.durationSeconds!,
+            valueKey: const Key('challenge-timer-value'),
+            toggleKey: const Key('challenge-timer-toggle'),
+            resetKey: const Key('challenge-timer-reset'),
           ),
         ],
       ],
@@ -167,86 +238,38 @@ class _DareChallengeViewState extends State<DareChallengeView> {
   }
 }
 
-class _ChallengeTimerPanel extends StatelessWidget {
-  const _ChallengeTimerPanel({
-    required this.totalSeconds,
-    required this.remainingSeconds,
-    required this.running,
-    required this.onToggle,
-    required this.onReset,
-  });
+class _StageSpotlightPainter extends CustomPainter {
+  const _StageSpotlightPainter({required this.accent});
 
-  final int totalSeconds;
-  final int remainingSeconds;
-  final bool running;
-  final VoidCallback onToggle;
-  final VoidCallback onReset;
+  final Color accent;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final progress = totalSeconds > 0
-        ? (remainingSeconds / totalSeconds).clamp(0.0, 1.0)
-        : 0.0;
-    final finished = remainingSeconds == 0;
-    final formatted = '0:${remainingSeconds.toString().padLeft(2, '0')}';
-
-    return Card(
-      key: const Key('challenge-timer-panel'),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.timer_outlined,
-                  color: finished ? AppColors.coral : AppColors.lime,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  finished ? "Time's up!" : formatted,
-                  key: const Key('challenge-timer-value'),
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: finished ? AppColors.coral : AppColors.lime,
-                  ),
-                ),
-                const Spacer(),
-                OutlinedButton.icon(
-                  key: const Key('challenge-timer-toggle'),
-                  onPressed: onToggle,
-                  icon: Icon(
-                    running ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    size: 18,
-                  ),
-                  label: Text(running ? 'Pause' : 'Start'),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                IconButton(
-                  key: const Key('challenge-timer-reset'),
-                  onPressed: onReset,
-                  tooltip: 'Reset timer',
-                  icon: const Icon(Icons.replay_rounded, size: 20),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm + 2),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 7,
-                backgroundColor: scheme.surfaceContainerHigh,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  finished ? AppColors.coral : AppColors.lime,
-                ),
-              ),
-            ),
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final beam = Path()
+      ..moveTo(cx - 24, 18)
+      ..lineTo(cx + 24, 18)
+      ..lineTo(size.width * 0.94, size.height)
+      ..lineTo(size.width * 0.06, size.height)
+      ..close();
+    canvas.drawPath(
+      beam,
+      Paint()
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18)
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColors.lime.withValues(alpha: 0.28),
+            accent.withValues(alpha: 0.13),
+            const Color(0x0011071E),
           ],
-        ),
-      ),
+          stops: const [0.0, 0.56, 1.0],
+        ).createShader(Offset.zero & size),
     );
   }
+
+  @override
+  bool shouldRepaint(covariant _StageSpotlightPainter oldDelegate) =>
+      oldDelegate.accent != accent;
 }

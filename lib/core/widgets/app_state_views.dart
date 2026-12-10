@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
-import 'tactile_press.dart';
+import 'arcade_button.dart';
+import 'arcade_surface.dart';
+import 'party_brand_mark.dart';
 
-/// Consistent loading indicator with an optional friendly label.
+/// Consistent loading indicator crowned with the winking flask mascot.
 class AppLoadingState extends StatelessWidget {
   const AppLoadingState({super.key, this.message = 'Shuffling the deck...'});
 
@@ -20,7 +22,16 @@ class AppLoadingState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(),
+            const MascotFlaskImage(size: 72, showGlow: true),
+            const SizedBox(height: AppSpacing.md),
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: AppColors.lime,
+              ),
+            ),
             const SizedBox(height: AppSpacing.md),
             Text(
               message,
@@ -62,64 +73,64 @@ class AppErrorState extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.screen),
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.coral.withValues(alpha: 0.16),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.error_outline_rounded,
-                    color: AppColors.coral,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
+        child: ArcadeSurface(
+          accentColor: AppColors.coral,
+          glowAlpha: 0.18,
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: AppColors.coral.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.coral.withValues(alpha: 0.65),
+                    width: 1.5,
                   ),
                 ),
-                if (onRetry != null) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  TactilePress(
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: onRetry,
-                        icon: const Icon(Icons.refresh_rounded),
-                        label: Text(retryLabel),
-                      ),
-                    ),
-                  ),
-                ],
-                if (secondaryLabel != null && onSecondary != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  SizedBox(
-                    width: double.infinity,
-                    child: TextButton(
-                      onPressed: onSecondary,
-                      child: Text(secondaryLabel!),
-                    ),
-                  ),
-                ],
+                child: const Icon(
+                  Icons.error_outline_rounded,
+                  color: AppColors.coral,
+                  size: 30,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              if (onRetry != null) ...[
+                const SizedBox(height: AppSpacing.lg),
+                ArcadeButton(
+                  label: retryLabel,
+                  icon: Icons.refresh_rounded,
+                  tone: ArcadeTone.coral,
+                  onPressed: onRetry,
+                ),
               ],
-            ),
+              if (secondaryLabel != null && onSecondary != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: onSecondary,
+                    child: Text(secondaryLabel!),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -136,6 +147,7 @@ class AppEmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.useMascot = false,
   });
 
   final IconData icon;
@@ -143,46 +155,58 @@ class AppEmptyState extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final bool useMascot;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+    return ArcadeSurface(
+      accentColor: AppColors.electricPurple,
+      glowAlpha: 0.16,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (useMascot)
+            const MascotFlaskImage(size: 88, showGlow: true)
+          else
             Container(
-              width: 52,
-              height: 52,
+              width: 58,
+              height: 58,
               decoration: BoxDecoration(
-                color: AppColors.electricPurple.withValues(alpha: 0.16),
+                color: AppColors.electricPurple.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.lime.withValues(alpha: 0.5),
+                ),
               ),
-              child: Icon(icon, color: AppColors.lime, size: 26),
+              child: Icon(icon, color: AppColors.lime, size: 28),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            ArcadeButton(
+              label: actionLabel!,
+              icon: Icons.bolt_rounded,
+              tone: ArcadeTone.lime,
+              onPressed: onAction,
             ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }

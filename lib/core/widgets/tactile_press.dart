@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Subtle spring-like press scale wrapper for interactive cards and CTAs.
+import '../theme/app_motion.dart';
+
+/// Snappy arcade press scale wrapper for interactive poster cards and tiles.
 class TactilePress extends StatefulWidget {
   const TactilePress({
     super.key,
     required this.child,
     this.enabled = true,
-    this.pressedScale = 0.97,
+    this.pressedScale = 0.96,
   });
 
   final Widget child;
@@ -19,6 +21,14 @@ class TactilePress extends StatefulWidget {
 
 class _TactilePressState extends State<TactilePress> {
   bool _pressed = false;
+
+  @override
+  void didUpdateWidget(covariant TactilePress oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled && _pressed) {
+      _pressed = false;
+    }
+  }
 
   void _setPressed(bool value) {
     if (!widget.enabled || _pressed == value) return;
@@ -34,8 +44,8 @@ class _TactilePressState extends State<TactilePress> {
       onPointerCancel: (_) => _setPressed(false),
       child: AnimatedScale(
         scale: (_pressed && !reducedMotion) ? widget.pressedScale : 1,
-        duration: const Duration(milliseconds: 90),
-        curve: Curves.easeOut,
+        duration: reducedMotion ? Duration.zero : AppMotion.press,
+        curve: _pressed ? Curves.easeOutCubic : AppMotion.arcadeBounce,
         child: widget.child,
       ),
     );

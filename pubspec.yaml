@@ -27,8 +27,20 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # Offline game content decks, brand artwork, and subtle audio feedback.
+  # Offline game content decks, brand artwork, and tactile arcade audio cues.
   assets:
     - assets/games/
     - assets/images/
+    - assets/images/avatars/
+    - assets/images/backgrounds/
+    - assets/images/moods/
     - assets/sounds/
+
+  # Bundled SIL Open Font License (OFL) offline variable fonts.
+  fonts:
+    - family: Rubik
+      fonts:
+        - asset: assets/fonts/Rubik-Variable.ttf
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Variable.ttf

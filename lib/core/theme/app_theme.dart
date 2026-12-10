@@ -5,7 +5,7 @@ import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_text_styles.dart';
 
-/// Light and dark themes built from the centralised visual tokens.
+/// Light and dark themes built from the centralised neon-arcade visual tokens.
 abstract final class AppTheme {
   static const ThemeMode initialThemeMode = ThemeMode.dark;
 
@@ -24,16 +24,16 @@ abstract final class AppTheme {
     primary: AppColors.electricPurple,
     onPrimary: AppColors.white,
     secondary: AppColors.coral,
-    onSecondary: AppColors.midnight,
+    onSecondary: AppColors.obsidian,
     tertiary: AppColors.lime,
-    onTertiary: AppColors.midnight,
+    onTertiary: AppColors.obsidian,
     error: AppColors.errorOnDark,
-    onError: AppColors.midnight,
-    surface: AppColors.midnight,
+    onError: AppColors.obsidian,
+    surface: AppColors.obsidian,
     onSurface: AppColors.warmCream,
     onSurfaceVariant: AppColors.mutedCream,
-    surfaceContainerLowest: AppColors.midnightDeep,
-    surfaceContainerLow: AppColors.surfacePurple,
+    surfaceContainerLowest: AppColors.obsidian,
+    surfaceContainerLow: AppColors.midnight,
     surfaceContainer: AppColors.surfacePurple,
     surfaceContainerHigh: AppColors.surfacePurpleHigh,
     surfaceContainerHighest: AppColors.surfacePurpleBright,
@@ -64,29 +64,33 @@ abstract final class AppTheme {
   );
 
   static ThemeData _build(ColorScheme scheme) {
+    final isDark = scheme.brightness == Brightness.dark;
     final textTheme = AppTextStyles.textTheme.apply(
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,
     );
     final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadius.button),
+      borderRadius: BorderRadius.circular(AppRadius.button + 4),
     );
     final disabledBackground = scheme.onSurface.withValues(alpha: 0.1);
-    final disabledForeground = scheme.onSurface.withValues(alpha: 0.42);
-    final subtleBorder = BorderSide(
-      color: scheme.outline.withValues(alpha: 0.85),
-      width: 1,
+    final disabledForeground = scheme.onSurface.withValues(alpha: 0.4);
+    final cardBorder = BorderSide(
+      color: isDark
+          ? AppColors.outlineBright.withValues(alpha: 0.62)
+          : scheme.outline.withValues(alpha: 0.9),
+      width: isDark ? 1.25 : 1,
     );
 
     OutlineInputBorder inputBorder(Color color, [double width = 1.5]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.button),
+          borderRadius: BorderRadius.circular(AppRadius.button + 2),
           borderSide: BorderSide(color: color, width: width),
         );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      fontFamily: AppTextStyles.bodyFamily,
       scaffoldBackgroundColor: scheme.surface,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
@@ -119,13 +123,16 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: scheme.onSurface,
           disabledForegroundColor: disabledForeground,
+          backgroundColor: isDark
+              ? AppColors.surfacePurpleHigh.withValues(alpha: 0.55)
+              : null,
           minimumSize: const Size(64, AppSizes.minTouchTarget),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm + 4,
           ),
           textStyle: textTheme.labelLarge,
-          side: BorderSide(color: scheme.outlineVariant, width: 1.25),
+          side: BorderSide(color: scheme.outlineVariant, width: 1.4),
           shape: buttonShape,
         ),
       ),
@@ -149,62 +156,87 @@ abstract final class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: scheme.surfaceContainer,
+        color: isDark
+            ? AppColors.surfacePurple.withValues(alpha: 0.94)
+            : scheme.surfaceContainer,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        elevation: isDark ? 6 : 0,
+        shadowColor: const Color(0x8807040F),
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          side: subtleBorder,
+          borderRadius: BorderRadius.circular(AppRadius.card + 2),
+          side: cardBorder,
         ),
       ),
+      chipTheme: ChipThemeData(
+        backgroundColor: isDark
+            ? AppColors.surfacePurpleHigh.withValues(alpha: 0.85)
+            : scheme.surfaceContainerHigh,
+        selectedColor: AppColors.electricPurple.withValues(alpha: 0.34),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        labelStyle: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+      ),
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surfaceContainerHigh,
+        backgroundColor: isDark
+            ? AppColors.surfacePurpleHigh
+            : scheme.surfaceContainerHigh,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          side: subtleBorder,
+          borderRadius: BorderRadius.circular(AppRadius.card + 6),
+          side: BorderSide(
+            color: AppColors.electricPurple.withValues(alpha: 0.65),
+            width: 1.5,
+          ),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surfaceContainer,
+        backgroundColor: isDark
+            ? const Color(0xFF1A112D)
+            : scheme.surfaceContainer,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        dragHandleColor: scheme.outlineVariant,
+        dragHandleColor: AppColors.outlineBright,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.sheet),
+            top: Radius.circular(AppRadius.sheet + 4),
           ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainer,
+        fillColor: isDark
+            ? AppColors.midnightDeep.withValues(alpha: 0.85)
+            : scheme.surfaceContainer,
         hintStyle: AppTextStyles.body.copyWith(color: scheme.onSurfaceVariant),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
         border: inputBorder(scheme.outline),
-        enabledBorder: inputBorder(scheme.outline),
+        enabledBorder: inputBorder(scheme.outlineVariant),
         disabledBorder: inputBorder(scheme.outline.withValues(alpha: 0.4)),
-        focusedBorder: inputBorder(scheme.primary, 1.8),
+        focusedBorder: inputBorder(AppColors.lime, 2.0),
         errorBorder: inputBorder(scheme.error),
-        focusedErrorBorder: inputBorder(scheme.error, 1.8),
+        focusedErrorBorder: inputBorder(scheme.error, 2.0),
         errorStyle: AppTextStyles.caption.copyWith(color: scheme.error),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: scheme.surfaceContainerHigh,
-        contentTextStyle: AppTextStyles.body.copyWith(color: scheme.onSurface),
+        backgroundColor: AppColors.surfacePurpleBright,
+        contentTextStyle: AppTextStyles.body.copyWith(
+          color: AppColors.warmCream,
+        ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.button),
-          side: subtleBorder,
+          borderRadius: BorderRadius.circular(AppRadius.button + 2),
+          side: BorderSide(color: AppColors.lime.withValues(alpha: 0.65)),
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: scheme.outline.withValues(alpha: 0.8),
+        color: scheme.outline.withValues(alpha: 0.65),
         thickness: 1,
       ),
     );

@@ -9,20 +9,18 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_state_views.dart';
-import '../../../core/widgets/tactile_press.dart';
+import '../../../core/widgets/arcade_button.dart';
+import '../../../core/widgets/stage_backdrop.dart';
 import '../../../data/local/game_deck_repository.dart';
 import '../../../domain/games/whos_that_engine.dart';
 import '../../../domain/models/game_definition.dart';
 import '../../../domain/models/night_recap.dart';
-import '../../../domain/models/player.dart';
 import '../shared/game_recap_actions.dart';
 import '../shared/gameplay_scaffold.dart';
-import '../shared/pass_phone_curtain.dart';
-import '../shared/round_header.dart';
-import '../shared/vote_option_tile.dart';
-import '../shared/voting_progress_banner.dart';
 import 'widgets/player_defense_view.dart';
 import 'widgets/question_presentation_card.dart';
+import 'widgets/studio_show_stage.dart';
+import 'widgets/studio_voting_flow.dart';
 import 'widgets/voting_reveal_view.dart';
 import 'widgets/whos_that_summary_view.dart';
 
@@ -68,7 +66,9 @@ class _WhosThatScreenState extends State<WhosThatScreen> {
 
   void _transition(VoidCallback action) {
     setState(action);
-    _resetScroll();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _resetScroll();
+    });
   }
 
   Future<void> _loadGame() async {
@@ -136,6 +136,8 @@ class _WhosThatScreenState extends State<WhosThatScreen> {
     if (_loadError != null) {
       return GameplayScaffold(
         title: "Who's That?",
+        stage: StageTheme.studioShow,
+        accentColor: AppColors.electricPurple,
         confirmExit: false,
         body: AppErrorState(
           title: 'Could not load prompts',
@@ -149,6 +151,8 @@ class _WhosThatScreenState extends State<WhosThatScreen> {
     if (engine == null) {
       return const GameplayScaffold(
         title: "Who's That?",
+        stage: StageTheme.studioShow,
+        accentColor: AppColors.electricPurple,
         confirmExit: false,
         body: AppLoadingState(message: 'Loading prompts...'),
       );
@@ -159,61 +163,80 @@ class _WhosThatScreenState extends State<WhosThatScreen> {
         engine.phase == WhosThatPhase.handoff ||
         engine.phase == WhosThatPhase.voting ||
         engine.phase == WhosThatPhase.readyToReveal;
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
 
     return GameplayScaffold(
       title: "Who's That?",
+      stage: StageTheme.studioShow,
       accentColor: AppColors.electricPurple,
       confirmExit: !isGameOver,
       body: ListView(
         controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.screen,
-          AppSpacing.sm,
+          AppSpacing.xs + 2,
           AppSpacing.screen,
-          AppSpacing.lg,
+          AppSpacing.xl + 10,
         ),
         children: [
           if (!isGameOver) ...[
-            RoundHeader(
+            StudioShowHeader(
               currentRound: engine.currentRound,
               totalRounds: engine.totalRounds,
               mood: engine.mood,
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.md - 2),
           ],
           if (showVotingProgress) ...[
-            VotingProgressBanner(
+            StudioBallotTracker(
               lockedCount: engine.lockedVoteCount,
               totalVoters: engine.players.length,
+              isAllLocked: engine.allVotesLocked,
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.md - 2),
           ],
           AnimatedSwitcher(
             duration: AppMotion.effectiveDuration(context, AppMotion.standard),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) {
+              if (reducedMotion) {
+                return FadeTransition(opacity: animation, child: child);
+              }
+              final slide = Tween<Offset>(
+                begin: const Offset(0, 0.03),
+                end: Offset.zero,
+              ).animate(animation);
+              return FadeTransition(
+                opacity: animation,
+                child: SlideTransition(position: slide, child: child),
+              );
+            },
             child: switch (engine.phase) {
               WhosThatPhase.promptPreview => QuestionPresentationCard(
                 key: ValueKey('prompt-${engine.currentPrompt.id}'),
                 prompt: engine.currentPrompt,
                 roundNumber: engine.currentRound,
+                players: engine.players,
                 onSkip: () {
                   AppFeedbackScope.maybeRead(context)?.playSelect();
                   setState(engine.skipPrompt);
                 },
               ),
-              WhosThatPhase.handoff => PassPhoneCurtain(
+              WhosThatPhase.handoff => StudioHandoffVault(
                 key: ValueKey(
                   'handoff-r${engine.currentRound}-v${engine.voterIndex}',
                 ),
                 nextPlayer: engine.currentVoter,
-                subtitle:
-                    'Voter ${engine.voterIndex + 1} of ${engine.players.length}. '
-                    'Previous votes are hidden — keep your pick private.',
+                voterNumber: engine.voterIndex + 1,
+                totalVoters: engine.players.length,
+                lockedCount: engine.lockedVoteCount,
                 onReady: () => _transition(() {
                   _selectedCandidateId = null;
                   engine.revealBallot();
                 }),
               ),
-              WhosThatPhase.voting => _VotingView(
+              WhosThatPhase.voting => StudioVotingBooth(
                 key: ValueKey(
                   'voting-r${engine.currentRound}-v${engine.voterIndex}',
                 ),
@@ -224,8 +247,9 @@ class _WhosThatScreenState extends State<WhosThatScreen> {
                 onSelectCandidate: (id) =>
                     setState(() => _selectedCandidateId = id),
               ),
-              WhosThatPhase.readyToReveal => const _ReadyToRevealCard(
-                key: ValueKey('ready-reveal'),
+              WhosThatPhase.readyToReveal => StudioSealedEnvelopeCard(
+                key: ValueKey('ready-reveal-r${engine.currentRound}'),
+                totalVoters: engine.players.length,
               ),
               WhosThatPhase.roundReveal => VotingRevealView(
                 key: ValueKey('reveal-${engine.currentRound}'),
@@ -245,6 +269,9 @@ class _WhosThatScreenState extends State<WhosThatScreen> {
                   if (!engine.canReactThisRound) return;
                   setState(() => engine.submitReaction(reaction));
                 },
+                onSelectVerdict: (verdict) {
+                  setState(() => engine.submitDefenseVerdict(verdict));
+                },
               ),
               WhosThatPhase.gameOver => WhosThatSummaryView(
                 key: const ValueKey('game-over'),
@@ -262,89 +289,117 @@ class _WhosThatScreenState extends State<WhosThatScreen> {
   Widget? _buildBottomAction(BuildContext context, WhosThatEngine engine) {
     final child = switch (engine.phase) {
       WhosThatPhase.handoff => null,
-      WhosThatPhase.promptPreview => TactilePress(
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            key: const Key('start-voting-button'),
-            onPressed: () {
-              AppFeedbackScope.maybeRead(context)?.playButtonTap();
-              _transition(engine.beginVoting);
-            },
-            icon: const Icon(Icons.how_to_vote_rounded),
-            label: const Text('Start secret voting'),
-          ),
-        ),
+      WhosThatPhase.promptPreview => ArcadeButton(
+        buttonKey: const Key('start-voting-button'),
+        label: 'Start secret voting',
+        icon: Icons.how_to_vote_rounded,
+        tone: ArcadeTone.lime,
+        height: 58,
+        onPressed: () {
+          AppFeedbackScope.maybeRead(context)?.playButtonTap();
+          _transition(engine.beginVoting);
+        },
       ),
-      WhosThatPhase.voting => TactilePress(
-        enabled: _selectedCandidateId != null,
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            key: const Key('lock-vote-button'),
+      WhosThatPhase.voting => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedSize(
+            duration: AppMotion.effectiveDuration(context, AppMotion.fast),
+            curve: Curves.easeOutCubic,
+            child: _selectedCandidateId != null
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 7),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.verified_user_rounded,
+                          size: 14,
+                          color: AppColors.lime,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Choice armed — lock it in below before passing the phone.',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: AppColors.lime,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 11.4,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          ArcadeButton(
+            buttonKey: const Key('lock-vote-button'),
+            label: 'Lock in secret vote',
+            icon: Icons.lock_rounded,
+            tone: _selectedCandidateId == null
+                ? ArcadeTone.purple
+                : ArcadeTone.lime,
+            height: 58,
             onPressed: _selectedCandidateId == null
                 ? null
                 : () => _lockCurrentVote(engine),
-            icon: const Icon(Icons.lock_rounded),
-            label: const Text('Lock in secret vote'),
           ),
-        ),
+        ],
       ),
-      WhosThatPhase.readyToReveal => TactilePress(
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            key: const Key('reveal-votes-button'),
-            onPressed: () {
-              AppFeedbackScope.maybeRead(context)?.playReveal();
-              _transition(engine.revealResults);
-            },
-            icon: const Icon(Icons.auto_awesome_rounded),
-            label: const Text('Reveal votes'),
-          ),
-        ),
+      WhosThatPhase.readyToReveal => ArcadeButton(
+        buttonKey: const Key('reveal-votes-button'),
+        label: 'Reveal votes',
+        icon: Icons.auto_awesome_rounded,
+        tone: ArcadeTone.lime,
+        height: 60,
+        onPressed: () {
+          AppFeedbackScope.maybeRead(context)?.playReveal();
+          _transition(engine.revealResults);
+        },
       ),
-      WhosThatPhase.roundReveal => TactilePress(
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            key: const Key('next-round-whos-that-button'),
-            onPressed: () {
-              AppFeedbackScope.maybeRead(context)?.playButtonTap();
-              _advanceAndMaybeRecord(engine);
-            },
-            child: Text(
-              engine.currentRound >= engine.totalRounds
-                  ? 'See final summary'
-                  : 'Next round',
-            ),
-          ),
-        ),
+      WhosThatPhase.roundReveal => ArcadeButton(
+        buttonKey: const Key('next-round-whos-that-button'),
+        label: engine.currentRound >= engine.totalRounds
+            ? 'See final summary'
+            : 'Next round',
+        icon: Icons.arrow_forward_rounded,
+        tone: ArcadeTone.purple,
+        height: 58,
+        onPressed: () {
+          AppFeedbackScope.maybeRead(context)?.playButtonTap();
+          _advanceAndMaybeRecord(engine);
+        },
       ),
       WhosThatPhase.defense => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TactilePress(
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const Key('next-round-after-defense-button'),
-                onPressed: () {
-                  AppFeedbackScope.maybeRead(context)?.playButtonTap();
-                  _advanceAndMaybeRecord(engine);
-                },
-                child: Text(
-                  engine.currentRound >= engine.totalRounds
-                      ? 'See final summary'
-                      : 'Next round',
-                ),
-              ),
-            ),
+          ArcadeButton(
+            buttonKey: const Key('next-round-after-defense-button'),
+            label: engine.currentRound >= engine.totalRounds
+                ? 'See final summary'
+                : 'Next round',
+            icon: Icons.arrow_forward_rounded,
+            tone: engine.latestRoundResult?.defenseVerdict != null
+                ? ArcadeTone.lime
+                : ArcadeTone.purple,
+            height: 56,
+            onPressed: () {
+              AppFeedbackScope.maybeRead(context)?.playButtonTap();
+              _advanceAndMaybeRecord(engine);
+            },
           ),
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: 2),
           SizedBox(
             width: double.infinity,
             child: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.warmCream.withValues(alpha: 0.78),
+              ),
               onPressed: () {
                 AppFeedbackScope.maybeRead(context)?.playButtonTap();
                 _transition(engine.finishDefense);
@@ -364,123 +419,11 @@ class _WhosThatScreenState extends State<WhosThatScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.screen,
-        AppSpacing.sm,
+        AppSpacing.xs + 2,
         AppSpacing.screen,
         AppSpacing.md,
       ),
       child: child,
-    );
-  }
-}
-
-class _VotingView extends StatelessWidget {
-  const _VotingView({
-    super.key,
-    required this.voter,
-    required this.promptText,
-    required this.players,
-    required this.selectedCandidateId,
-    required this.onSelectCandidate,
-  });
-
-  final Player voter;
-  final String promptText;
-  final List<Player> players;
-  final String? selectedCandidateId;
-  final ValueChanged<String> onSelectCandidate;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "${voter.nickname}'s secret vote",
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.tertiary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(promptText, style: theme.textTheme.titleMedium),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        for (final (index, candidate) in players.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: VoteOptionTile(
-              key: Key('vote-option-${candidate.id}'),
-              player: candidate,
-              colorIndex: index,
-              selected: selectedCandidateId == candidate.id,
-              onTap: () => onSelectCandidate(candidate.id),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _ReadyToRevealCard extends StatelessWidget {
-  const _ReadyToRevealCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: AppColors.coral.withValues(alpha: 0.16),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.celebration_rounded,
-                size: 34,
-                color: AppColors.coral,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'THE GROUP HAS SPOKEN...',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: AppColors.lime,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'All votes are locked in',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Set the phone down where everyone can see. Individual ballots '
-              'stay secret — only totals are revealed.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

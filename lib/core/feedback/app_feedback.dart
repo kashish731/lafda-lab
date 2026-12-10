@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/local/app_preferences_repository.dart';
+import '../assets/app_assets.dart';
 
 enum FeedbackHapticKind { lightImpact, selectionClick, mediumImpact }
 
@@ -75,19 +76,31 @@ class AppFeedbackController extends ChangeNotifier {
   void playButtonTap() {
     if (_disposed) return;
     if (_hapticsEnabled) _triggerHaptic(FeedbackHapticKind.lightImpact);
-    if (_soundEnabled) _playAsset('sounds/button_tap.wav', volume: 0.45);
+    if (_soundEnabled) _playAsset(AppAssets.soundButtonTap, volume: 0.45);
   }
 
   void playSelect() {
     if (_disposed) return;
     if (_hapticsEnabled) _triggerHaptic(FeedbackHapticKind.selectionClick);
-    if (_soundEnabled) _playAsset('sounds/select_pop.wav', volume: 0.5);
+    if (_soundEnabled) _playAsset(AppAssets.soundSelectPop, volume: 0.5);
   }
 
   void playVoteLocked() {
     if (_disposed) return;
     if (_hapticsEnabled) _triggerHaptic(FeedbackHapticKind.lightImpact);
-    if (_soundEnabled) _playAsset('sounds/select_pop.wav', volume: 0.48);
+    if (_soundEnabled) _playAsset(AppAssets.soundVoteLock, volume: 0.56);
+  }
+
+  void playCardFlip() {
+    if (_disposed) return;
+    if (_hapticsEnabled) _triggerHaptic(FeedbackHapticKind.selectionClick);
+    if (_soundEnabled) _playAsset(AppAssets.soundCardFlip, volume: 0.54);
+  }
+
+  void playTimerBuzzer() {
+    if (_disposed) return;
+    if (_hapticsEnabled) _triggerHaptic(FeedbackHapticKind.mediumImpact);
+    if (_soundEnabled) _playAsset(AppAssets.soundTimerBuzzer, volume: 0.62);
   }
 
   /// Throttled subtle tick fired as the Dare Roulette bottle sweeps across
@@ -105,13 +118,13 @@ class AppFeedbackController extends ChangeNotifier {
   void playReveal() {
     if (_disposed) return;
     if (_hapticsEnabled) _triggerHaptic(FeedbackHapticKind.mediumImpact);
-    if (_soundEnabled) _playAsset('sounds/reveal_chime.wav', volume: 0.65);
+    if (_soundEnabled) _playAsset(AppAssets.soundRevealChime, volume: 0.65);
   }
 
   void playGameComplete() {
     if (_disposed) return;
     if (_hapticsEnabled) _triggerHaptic(FeedbackHapticKind.mediumImpact);
-    if (_soundEnabled) _playAsset('sounds/reveal_chime.wav', volume: 0.7);
+    if (_soundEnabled) _playAsset(AppAssets.soundFanfareWin, volume: 0.72);
   }
 
   /// Stops any currently playing audio (called when muted or app is paused).
@@ -136,7 +149,7 @@ class AppFeedbackController extends ChangeNotifier {
 
   void _playTickAsset() {
     if (onSoundPlayed != null) {
-      onSoundPlayed!('sounds/spin_tick.wav', 0.42);
+      onSoundPlayed!(AppAssets.soundSpinTick, 0.42);
       return;
     }
     if (!enablePlatformAudio) return;
@@ -145,7 +158,7 @@ class AppFeedbackController extends ChangeNotifier {
         ..setReleaseMode(ReleaseMode.stop)
         ..setPlayerMode(PlayerMode.lowLatency);
       player
-          .play(AssetSource('sounds/spin_tick.wav'), volume: 0.42)
+          .play(AssetSource(AppAssets.soundSpinTick), volume: 0.42)
           .catchError((_) {});
     } catch (_) {
       // Ignore audio errors on platforms without audio bindings (e.g. tests).

@@ -16,6 +16,26 @@ enum WhosThatReaction {
   String get displayLabel => '$emoji $label';
 }
 
+/// Optional playful verdict given by the group after a player defends
+/// themselves out loud.
+enum WhosThatDefenseVerdict {
+  forgiven(id: 'forgiven', emoji: '😇', label: 'FORGIVEN'),
+  guilty(id: 'guilty', emoji: '🚨', label: 'GUILTY'),
+  ownedIt(id: 'ownedIt', emoji: '👑', label: 'OWNED IT');
+
+  const WhosThatDefenseVerdict({
+    required this.emoji,
+    required this.label,
+    required this.id,
+  });
+
+  final String id;
+  final String emoji;
+  final String label;
+
+  String get displayLabel => '$emoji $label';
+}
+
 /// Immutable result of a single completed *Who's That?* round.
 ///
 /// Contains only aggregated totals — never individual voter-to-candidate maps.
@@ -28,6 +48,7 @@ class WhosThatRoundResult {
     required this.isUnanimous,
     this.reaction,
     this.defenseUsed = false,
+    this.defenseVerdict,
   });
 
   final int roundNumber;
@@ -39,12 +60,14 @@ class WhosThatRoundResult {
   final bool isUnanimous;
   final WhosThatReaction? reaction;
   final bool defenseUsed;
+  final WhosThatDefenseVerdict? defenseVerdict;
 
   bool get isTie => winners.length > 1;
 
   WhosThatRoundResult copyWith({
     WhosThatReaction? reaction,
     bool? defenseUsed,
+    WhosThatDefenseVerdict? defenseVerdict,
   }) => WhosThatRoundResult(
     roundNumber: roundNumber,
     prompt: prompt,
@@ -53,6 +76,7 @@ class WhosThatRoundResult {
     isUnanimous: isUnanimous,
     reaction: reaction ?? this.reaction,
     defenseUsed: defenseUsed ?? this.defenseUsed,
+    defenseVerdict: defenseVerdict ?? this.defenseVerdict,
   );
 }
 

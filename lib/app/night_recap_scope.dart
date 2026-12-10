@@ -16,6 +16,11 @@ class NightRecapScope extends InheritedNotifier<NightRecapController> {
     return scope!.notifier!;
   }
 
+  /// Subscribes to [NightRecapController] when mounted above [context],
+  /// returning `null` otherwise (e.g. isolated screen previews).
+  static NightRecapController? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<NightRecapScope>()?.notifier;
+
   static NightRecapController? maybeRead(BuildContext context) {
     final element = context
         .getElementForInheritedWidgetOfExactType<NightRecapScope>();
